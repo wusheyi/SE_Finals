@@ -1,0 +1,118 @@
+namespace WebApp.Models;
+
+/// <summary>使用者角色</summary>
+public enum UserRole
+{
+    Student = 0,
+    Club = 1,
+    Admin = 2
+}
+
+/// <summary>國立高雄科技大學五大校區</summary>
+public enum Campus
+{
+    Jiangong = 0,
+    Yanchao = 1,
+    First = 2,
+    Nanzih = 3,
+    Cijin = 4
+}
+
+/// <summary>場地類型</summary>
+public enum VenueCategory
+{
+    Sports = 0,
+    DiscussionRoom = 1,
+    AuditoriumClassroom = 2
+}
+
+/// <summary>場地時段狀態機</summary>
+public enum SlotStatus
+{
+    /// <summary>開放登記期：學生可登記取得撈金魚參賽資格</summary>
+    RegistrationOpen = 0,
+
+    /// <summary>限時競賽期：登記者可進入《金魚すくい》遊戲競賽</summary>
+    CompetitionActive = 1,
+
+    /// <summary>自動結算期：已決定正取、候補與陪跑補償</summary>
+    Settled = 2,
+
+    /// <summary>已報到核銷：借用人準時報到完成借還</summary>
+    CheckedIn = 3,
+
+    /// <summary>無故放鳥：扣除信用積分並暫停登記資格</summary>
+    NoShow = 4
+}
+
+/// <summary>登記結果狀態</summary>
+public enum RegistrationResult
+{
+    Registered = 0,
+    Winner = 1,
+    Waitlisted = 2,
+    Compensated = 3
+}
+
+/// <summary>局外強化裝備類型</summary>
+public enum UpgradeType
+{
+    /// <summary>加厚宣紙：提升紙網初始耐久上限</summary>
+    ThickenedPaper = 0,
+
+    /// <summary>特大網框：擴大撈取判定半徑</summary>
+    LargeNetFrame = 1,
+
+    /// <summary>好運招財貓：提高稀有魚與高階天賦出現機率</summary>
+    LuckyCat = 2
+}
+
+/// <summary>列舉繁體中文顯示名稱與樣式輔助</summary>
+public static class EnumDisplayHelper
+{
+    public static string ToDisplayName(this Campus campus) => campus switch
+    {
+        Campus.Jiangong => "建工校區",
+        Campus.Yanchao => "燕巢校區",
+        Campus.First => "第一校區",
+        Campus.Nanzih => "楠梓校區",
+        Campus.Cijin => "旗津校區",
+        _ => campus.ToString()
+    };
+
+    public static string ToDisplayName(this VenueCategory category) => category switch
+    {
+        VenueCategory.Sports => "運動場地",
+        VenueCategory.DiscussionRoom => "討論室",
+        VenueCategory.AuditoriumClassroom => "演講廳／教室",
+        _ => category.ToString()
+    };
+
+    public static string ToDisplayName(this SlotStatus status) => status switch
+    {
+        SlotStatus.RegistrationOpen => "開放登記期",
+        SlotStatus.CompetitionActive => "限時競賽期",
+        SlotStatus.Settled => "自動結算期",
+        SlotStatus.CheckedIn => "已報到核銷",
+        SlotStatus.NoShow => "無故放鳥",
+        _ => status.ToString()
+    };
+
+    public static string ToBadgeClass(this SlotStatus status) => status switch
+    {
+        SlotStatus.RegistrationOpen => "bg-success",
+        SlotStatus.CompetitionActive => "bg-danger",
+        SlotStatus.Settled => "bg-primary",
+        SlotStatus.CheckedIn => "bg-info text-dark",
+        SlotStatus.NoShow => "bg-secondary",
+        _ => "bg-secondary"
+    };
+
+    public static string ToDisplayName(this UserRole role) => role switch
+    {
+        UserRole.Student => "學生",
+        UserRole.Club => "社團",
+        UserRole.Admin => "場地管理員",
+        _ => role.ToString()
+    };
+}

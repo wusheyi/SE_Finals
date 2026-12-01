@@ -1,14 +1,19 @@
 using System.Diagnostics;
+using System.Security.Claims;
 using Microsoft.AspNetCore.Mvc;
 using WebApp.Models;
+using WebApp.Services;
 
 namespace WebApp.Controllers;
 
-public class HomeController : Controller
+public class HomeController(IVenueService venueService) : Controller
 {
-    public IActionResult Index()
+    public async Task<IActionResult> Index()
     {
-        return View();
+        var idStr = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        int? currentUserId = int.TryParse(idStr, out var id) ? id : null;
+        var model = await venueService.GetHomeDashboardAsync(currentUserId);
+        return View(model);
     }
 
     public IActionResult Privacy()

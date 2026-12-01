@@ -1,0 +1,78 @@
+@model WebApp.Models.ViewModels.VenueListViewModel
+@{
+    ViewData["Title"] = "校園場地與登記";
+    ViewBag.CurrentUser = Model.CurrentUser;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">高科大校園場地與時段登記</h1>
+        <p class="text-muted mb-0">依校區、場地類型與狀態篩選，點擊「登記參加搶位」即可取得該時段的《金魚すくい》參賽資格。</p>
+    </div>
+    <span class="badge bg-dark fs-6 px-3 py-2">共 @Model.Slots.Count 個時段</span>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <form asp-controller="Venues" asp-action="Index" method="get" class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="campus" class="form-label fw-semibold small">高科大校區</label>
+                <select id="campus" name="campus" class="form-select">
+                    <option value="">全部校區（建工／燕巢／第一／楠梓／旗津）</option>
+                    @foreach (var campus in Enum.GetValues<Campus>())
+                    {
+                        <option value="@campus" selected="@(Model.SelectedCampus == campus)">
+                            @campus.ToDisplayName()
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="category" class="form-label fw-semibold small">場地類型</label>
+                <select id="category" name="category" class="form-select">
+                    <option value="">全部類型</option>
+                    @foreach (var category in Enum.GetValues<VenueCategory>())
+                    {
+                        <option value="@category" selected="@(Model.SelectedCategory == category)">
+                            @category.ToDisplayName()
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="status" class="form-label fw-semibold small">時段狀態</label>
+                <select id="status" name="status" class="form-select">
+                    <option value="">全部狀態</option>
+                    @foreach (var status in Enum.GetValues<SlotStatus>())
+                    {
+                        <option value="@status" selected="@(Model.SelectedStatus == status)">
+                            @status.ToDisplayName()
+                        </option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1 fw-semibold">篩選</button>
+                <a class="btn btn-outline-secondary" asp-controller="Venues" asp-action="Index">重設</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+@if (!Model.Slots.Any())
+{
+    <div class="alert alert-info shadow-sm">
+        目前沒有符合篩選條件的場地時段，請調整校區或類型條件後重新查詢。
+    </div>
+}
+else
+{
+    <div class="row g-3">
+        @foreach (var slot in Model.Slots)
+        {
+            <div class="col-md-6 col-lg-4">
+                <partial name="_VenueSlotCard" model="slot" />
+            </div>
+        }
+    </div>
+}

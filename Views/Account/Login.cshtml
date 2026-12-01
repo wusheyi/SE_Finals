@@ -1,0 +1,79 @@
+@model WebApp.Models.ViewModels.LoginViewModel
+@{
+    ViewData["Title"] = "帳號登入";
+    var demoUsers = ViewBag.DemoUsers as IReadOnlyList<WebApp.Models.User> ?? [];
+}
+
+<div class="row justify-content-center g-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h4 fw-bold mb-1">高科大場地租借系統登入</h1>
+                <p class="text-muted small mb-4">請輸入學號或管理員帳號密碼登入，或直接使用右側 Demo 快速切換。</p>
+
+                <form asp-action="Login" method="post">
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="StudentId" class="form-label fw-semibold"></label>
+                        <input asp-for="StudentId" class="form-control" placeholder="例如：C112156001" autofocus />
+                        <span asp-validation-for="StudentId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <input asp-for="Password" class="form-control" placeholder="請輸入密碼" />
+                        <span asp-validation-for="Password" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">登入</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-2">期末 Demo 測試帳號一覽</h2>
+                <p class="text-muted small mb-3">點選下方任一帳號即可一鍵登入並體驗不同角色視角：</p>
+
+                <div class="list-group">
+                    @foreach (var user in demoUsers)
+                    {
+                        var defaultPwd = user.Role == UserRole.Admin ? "admin123" : "123456";
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-bold">
+                                    @user.DisplayName
+                                    <span class="badge @(user.Role == UserRole.Admin ? "bg-warning text-dark" : "bg-info text-dark") ms-1">
+                                        @user.Role.ToDisplayName()
+                                    </span>
+                                </div>
+                                <div class="small text-muted">
+                                    帳號：<code>@user.StudentId</code> ｜ 密碼：<code>@defaultPwd</code>
+                                </div>
+                                @if (user.Role != UserRole.Admin)
+                                {
+                                    <div class="small text-secondary">
+                                        初始信用幣：@user.CampusCoins ｜ 信用積分：@user.CreditScore
+                                    </div>
+                                }
+                            </div>
+                            <form asp-action="QuickSwitch" method="post" class="m-0">
+                                <input type="hidden" name="studentId" value="@user.StudentId" />
+                                <input type="hidden" name="returnUrl" value="@(Model.ReturnUrl ?? "/Venues")" />
+                                <button type="submit" class="btn btn-sm btn-outline-primary">一鍵登入</button>
+                            </form>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

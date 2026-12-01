@@ -1,0 +1,112 @@
+@model WebApp.Models.ViewModels.VenueSlotCardViewModel
+@{
+    var currentUser = ViewBag.CurrentUser as WebApp.Models.User;
+    var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+}
+
+<div class="card h-100 border-0 shadow-sm venue-slot-card">
+    <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <div class="d-flex flex-wrap gap-1">
+                <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
+                    @Model.Campus.ToDisplayName()
+                </span>
+                <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">
+                    @Model.Category.ToDisplayName()
+                </span>
+            </div>
+            <span class="badge @Model.Status.ToBadgeClass()">
+                @Model.Status.ToDisplayName()
+            </span>
+        </div>
+
+        <h5 class="card-title fw-bold mb-1">@Model.VenueName</h5>
+        <p class="text-muted small mb-2">
+            位置：@Model.Location ｜ 容納 @Model.Capacity 人
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Description))
+        {
+            <p class="card-text small text-secondary mb-3">@Model.Description</p>
+        }
+
+        <div class="slot-meta-box rounded p-2 mb-3 small">
+            <div class="d-flex justify-content-between">
+                <span class="text-muted">借用時段</span>
+                <span class="fw-semibold">@Model.StartTime.ToString("yyyy/MM/dd HH:mm") – @Model.EndTime.ToString("HH:mm")</span>
+            </div>
+            <div class="d-flex justify-content-between mt-1">
+                <span class="text-muted">競賽窗口</span>
+                <span>@Model.CompetitionStartTime.ToString("MM/dd HH:mm") – @Model.CompetitionEndTime.ToString("HH:mm")</span>
+            </div>
+            <div class="d-flex justify-content-between mt-1">
+                <span class="text-muted">已登記參賽人數</span>
+                <span class="fw-bold text-primary">@Model.RegistrationCount 人（上限 @Model.MaxAttemptsPerUser 局）</span>
+            </div>
+        </div>
+
+        <div class="mt-auto">
+            @if (Model.Status == SlotStatus.RegistrationOpen)
+            {
+                if (currentUser is null)
+                {
+                    <a class="btn btn-outline-primary w-100"
+                       asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">
+                        登入後登記搶位
+                    </a>
+                }
+                else if (currentUser.Role == UserRole.Admin)
+                {
+                    <button type="button" class="btn btn-outline-secondary w-100" disabled>
+                        管理員檢視模式（僅供學生登記）
+                    </button>
+                }
+                else if (Model.IsCurrentUserRegistered)
+                {
+                    <div class="d-flex gap-2">
+                        <span class="btn btn-success flex-grow-1 disabled">
+                            已登記參賽資格
+                        </span>
+                        <form asp-controller="Venues" asp-action="CancelRegistration" method="post" class="m-0">
+                            <input type="hidden" name="slotId" value="@Model.SlotId" />
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                            <button type="submit" class="btn btn-outline-danger">取消</button>
+                        </form>
+                    </div>
+                }
+                else
+                {
+                    <form asp-controller="Venues" asp-action="Register" method="post" class="m-0">
+                        <input type="hidden" name="slotId" value="@Model.SlotId" />
+                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                            登記參加搶位
+                        </button>
+                    </form>
+                }
+            }
+            else if (Model.Status == SlotStatus.CompetitionActive)
+            {
+                if (Model.IsCurrentUserRegistered)
+                {
+                    <button type="button" class="btn btn-danger w-100 fw-semibold" disabled
+                            title="第二階段將開放 HTML5 Canvas《金魚すくい》競賽入口">
+                        已具參賽資格・競賽進行中（即將開放）
+                    </button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-outline-secondary w-100" disabled>
+                        登記已截止（限時競賽進行中）
+                    </button>
+                }
+            }
+            else
+            {
+                <button type="button" class="btn btn-outline-secondary w-100" disabled>
+                    @Model.Status.ToDisplayName()
+                </button>
+            }
+        </div>
+    </div>
+</div>

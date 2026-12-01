@@ -1,8 +1,123 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model WebApp.Models.ViewModels.HomeIndexViewModel
+@{
+    ViewData["Title"] = "首頁";
+    ViewBag.CurrentUser = Model.CurrentUser;
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="hero-banner rounded-4 p-4 p-md-5 mb-4 text-white shadow-sm">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <span class="badge bg-warning text-dark mb-2 px-3 py-2 fw-semibold">
+                NKUST 防秒殺動態競賽租借機制
+            </span>
+            <h1 class="display-6 fw-bold mb-3">
+                告別腳本搶位！用《金魚すくい》公平爭取高科大熱門場地
+            </h1>
+            <p class="lead opacity-90 mb-4">
+                捨棄傳統拼手速秒殺制度：先登記取得資格，再於限時競賽窗進行撈金魚對決。
+                落選可獲信用幣補償強化局外裝備，準時報到賺獎勵、放鳥則扣信用積分。
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-warning btn-lg fw-bold text-dark px-4" asp-controller="Venues" asp-action="Index">
+                    瀏覽五大校區場地
+                </a>
+                @if (Model.CurrentUser is null)
+                {
+                    <a class="btn btn-outline-light btn-lg px-4" asp-controller="Account" asp-action="Login">
+                        登入／切換測試帳號
+                    </a>
+                }
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="row g-2 text-center">
+                <div class="col-6">
+                    <div class="stat-glass rounded-3 p-3">
+                        <div class="fs-2 fw-bold">@Model.TotalVenues</div>
+                        <div class="small opacity-75">五大校區場地</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="stat-glass rounded-3 p-3">
+                        <div class="fs-2 fw-bold text-warning">@Model.OpenSlotCount</div>
+                        <div class="small opacity-75">開放登記時段</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="stat-glass rounded-3 p-3">
+                        <div class="fs-2 fw-bold text-info">@Model.ActiveCompetitionCount</div>
+                        <div class="small opacity-75">限時競賽進行中</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="stat-glass rounded-3 p-3">
+                        <div class="fs-2 fw-bold">
+                            @(Model.CurrentUser is not null ? Model.MyRegistrationCount : 0)
+                        </div>
+                        <div class="small opacity-75">我的已登記時段</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="mb-5">
+    <h2 class="h5 fw-bold mb-3">場地租借四階段流程</h2>
+    <div class="row g-3">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <span class="badge bg-success mb-2">1. 開放登記期</span>
+                    <h3 class="h6 fw-bold">選校區登記資格</h3>
+                    <p class="small text-muted mb-0">免拼零點手速，在截止前登記即可獲得該時段參賽門票。</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <span class="badge bg-danger mb-2">2. 限時競賽期</span>
+                    <h3 class="h6 fw-bold">金魚すくい對決</h3>
+                    <p class="small text-muted mb-0">60 秒肉鴿隨機天賦＋局外強化，每人最多 3 局取最高分。</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <span class="badge bg-primary mb-2">3. 自動結算期</span>
+                    <h3 class="h6 fw-bold">正取、候補與陪跑補償</h3>
+                    <p class="small text-muted mb-0">最高分正取、第 2–3 名候補，其餘自動發放信用幣保底翻盤。</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body">
+                    <span class="badge bg-info text-dark mb-2">4. 報到核銷</span>
+                    <h3 class="h6 fw-bold">信用獎懲機制</h3>
+                    <p class="small text-muted mb-0">準時報到歸還獲額外信用幣；惡意放鳥扣信用積分並停權。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-bold mb-0">熱門開放與競賽時段</h2>
+        <a class="btn btn-sm btn-outline-primary" asp-controller="Venues" asp-action="Index">
+            查看全部場地與進階篩選 →
+        </a>
+    </div>
+
+    <div class="row g-3">
+        @foreach (var slot in Model.FeaturedSlots)
+        {
+            <div class="col-md-6 col-lg-4">
+                <partial name="_VenueSlotCard" model="slot" />
+            </div>
+        }
+    </div>
+</section>
