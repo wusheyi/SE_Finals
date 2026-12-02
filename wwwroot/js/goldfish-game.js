@@ -43,7 +43,9 @@
     const resultPerks = document.getElementById("resultPerks");
     const btnPlayAgain = document.getElementById("btnPlayAgain");
     const btnRefreshLeaderboard = document.getElementById("btnRefreshLeaderboard");
+    const leaderboardRefreshStatus = document.getElementById("leaderboardRefreshStatus");
     const liveLeaderboardBody = document.getElementById("liveLeaderboardBody");
+    let currentPerkChoices = [];
 
     // 魚種規格（與後端 GameRules 嚴格一致）
     const FISH_SPECS = {
@@ -503,17 +505,21 @@
         perkRoundLabel.textContent = `第 ${state.perkTriggersDone} / 3 次天賦抉擇`;
 
         const choices = drawThreePerks();
+        currentPerkChoices = choices;
         perkChoicesContainer.innerHTML = "";
 
-        for (const perk of choices) {
+        choices.forEach((perk, idx) => {
             const col = document.createElement("div");
             col.className = "col-md-4";
             const isGolden = perk.rarity === "golden";
             col.innerHTML = `
-                <button type="button" class="perk-choice-card ${isGolden ? "perk-golden" : ""} w-100 h-100 text-start p-3 rounded-4 border-0">
+                <button type="button" class="perk-choice-card ${isGolden ? "perk-golden" : ""} w-100 h-100 text-start p-3 rounded-4 border-0" data-perk-index="${idx}">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="fs-2">${perk.icon}</span>
-                        <span class="badge ${isGolden ? "bg-warning text-dark" : "bg-info text-dark"}">${perk.badge}</span>
+                        <span class="fs-2" aria-hidden="true">${perk.icon}</span>
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="badge bg-light text-dark nk-tabular">${idx + 1}</span>
+                            <span class="badge ${isGolden ? "bg-warning text-dark" : "bg-info text-dark"}">${perk.badge}</span>
+                        </div>
                     </div>
                     <div class="fw-bold fs-5 mb-2">${perk.name}</div>
                     <div class="small opacity-90">${perk.desc}</div>
@@ -521,10 +527,12 @@
             `;
             col.querySelector("button").addEventListener("click", () => applyPerk(perk));
             perkChoicesContainer.appendChild(col);
-        }
+        });
 
         perkOverlay.classList.remove("d-none");
         perkOverlay.classList.add("d-flex");
+        const firstBtn = perkChoicesContainer.querySelector("button");
+        if (firstBtn) firstBtn.focus();
     }
 
     function applyPerk(perk) {
@@ -560,6 +568,7 @@
 
         perkOverlay.classList.add("d-none");
         perkOverlay.classList.remove("d-flex");
+        currentPerkChoices = [];
         state.paused = false;
         resumeActiveClock(performance.now());
         updateHud();
@@ -908,10 +917,22 @@
             });
             const data = await resp.json();
             if (!resp.ok || !data.success) {
-                alert(data.message || "無法開始遊戲，請確認參賽資格或剩餘局數。");
+                const msg = data.message || "無法開始遊戲，請確認參賽資格或剩餘局數。";
+                if (startStatusHint) {
+                    startStatusHint.className = "small text-danger fw-semibold mt-2";
+                    startStatusHint.textContent = msg;
+                }
+                if (resultOverlay.classList.contains("d-flex")) {
+                    resultBadge.className = "badge bg-warning text-dark mb-2 px-3 py-2";
+                    resultBadge.textContent = "無法開啟新局";
+                    resultMessage.textContent = msg;
+                }
                 if (btnStartGame) btnStartGame.disabled = false;
                 if (btnPlayAgain) btnPlayAgain.disabled = false;
                 return;
+            }
+            if (startStatusHint) {
+                startStatusHint.className = "small text-muted mt-2";
             }
 
             // 注入後端回傳的 SessionId 與當下局外強化數值
@@ -963,7 +984,16 @@
             requestAnimationFrame(gameLoop);
         } catch (err) {
             console.error(err);
-            alert("開局連線發生錯誤，請稍後再試。");
+            const errMsg = "開局連線發生錯誤，請檢查網路狀態後再試一次。";
+            if (startStatusHint) {
+                startStatusHint.className = "small text-danger fw-semibold mt-2";
+                startStatusHint.textContent = errMsg;
+            }
+            if (resultOverlay.classList.contains("d-flex")) {
+                resultBadge.className = "badge bg-danger mb-2 px-3 py-2";
+                resultBadge.textContent = "開局連線失敗";
+                resultMessage.textContent = errMsg;
+            }
             if (btnStartGame) btnStartGame.disabled = false;
             if (btnPlayAgain) btnPlayAgain.disabled = false;
         }
@@ -1028,6 +1058,11 @@
                 const hasRemaining = data.attemptsUsed < data.maxAttempts;
                 btnPlayAgain.classList.toggle("d-none", !hasRemaining);
                 btnPlayAgain.disabled = !hasRemaining;
+                if (hasRemaining) {
+                    btnPlayAgain.focus();
+                } else {
+                    resultOverlay.querySelector("a")?.focus();
+                }
             } else {
                 resultBadge.className = "badge bg-danger mb-2 px-3 py-2";
                 resultBadge.textContent = "防作弊驗證未通過";
@@ -1036,6 +1071,9 @@
                 if (data.leaderboard) {
                     renderLeaderboardRows(data.leaderboard, state.maxAttempts);
                 }
+                const hasRemaining = state.attemptsUsed < state.maxAttempts;
+                btnPlayAgain.classList.toggle("d-none", !hasRemaining);
+                btnPlayAgain.disabled = !hasRemaining;
             }
         } catch (err) {
             console.error(err);
@@ -1063,14 +1101,14 @@
                 const medal = e.rank === 1 ? "🥇 1" : e.rank === 2 ? "🥈 2" : e.rank === 3 ? "🥉 3" : String(e.rank);
                 const meBadge = e.isCurrentUser ? '<span class="badge bg-primary ms-1">我</span>' : "";
                 return `
-                    <tr class="${e.isCurrentUser ? "table-warning" : ""}">
-                        <td class="ps-3 fw-bold">${medal}</td>
+                    <tr class="${e.isCurrentUser ? "nk-row-me" : ""}">
+                        <td class="ps-3 fw-bold nk-tabular">${medal}</td>
                         <td>
                             <div class="fw-semibold">${escapeHtml(e.displayName)}${meBadge}</div>
-                            <div class="text-muted" style="font-size: 0.78rem;">${escapeHtml(e.studentId)}</div>
+                            <div class="text-muted nk-tabular" style="font-size: 0.78rem;">${escapeHtml(e.studentId)}</div>
                         </td>
-                        <td class="text-end fw-bold text-primary">${e.bestScore}</td>
-                        <td class="text-end pe-3 text-muted">${e.attemptsUsed} / ${maxAttempts}</td>
+                        <td class="text-end fw-bold text-primary nk-tabular">${e.bestScore}</td>
+                        <td class="text-end pe-3 text-muted nk-tabular">${e.attemptsUsed} / ${maxAttempts}</td>
                     </tr>
                 `;
             })
@@ -1078,15 +1116,48 @@
     }
 
     async function refreshLeaderboard() {
+        if (btnRefreshLeaderboard) {
+            btnRefreshLeaderboard.disabled = true;
+            btnRefreshLeaderboard.textContent = "重整中…";
+        }
+        if (leaderboardRefreshStatus) {
+            leaderboardRefreshStatus.className = "small text-muted px-3 py-1 bg-light border-bottom";
+            leaderboardRefreshStatus.textContent = "正在更新即時分數排行榜…";
+        }
         try {
             const resp = await fetch(leaderboardUrl);
-            if (!resp.ok) return;
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
             const entries = await resp.json();
             renderLeaderboardRows(entries, state.maxAttempts);
+            if (leaderboardRefreshStatus) {
+                leaderboardRefreshStatus.className = "small text-success px-3 py-1 bg-light border-bottom";
+                leaderboardRefreshStatus.textContent = `已更新（${new Date().toLocaleTimeString("zh-TW", { hour12: false })}）`;
+            }
         } catch (err) {
             console.error(err);
+            if (leaderboardRefreshStatus) {
+                leaderboardRefreshStatus.className = "small text-danger px-3 py-1 bg-light border-bottom";
+                leaderboardRefreshStatus.textContent = "排行榜重整失敗，請稍後再試。";
+            }
+        } finally {
+            if (btnRefreshLeaderboard) {
+                btnRefreshLeaderboard.disabled = false;
+                btnRefreshLeaderboard.textContent = "重整";
+            }
         }
     }
+
+    // 鍵盤操作支援：天賦三選一開啟時可按 1 / 2 / 3 直接選取
+    document.addEventListener("keydown", (e) => {
+        if (!state.paused || currentPerkChoices.length === 0) return;
+        if (e.key === "1" || e.key === "2" || e.key === "3") {
+            const idx = Number(e.key) - 1;
+            if (currentPerkChoices[idx]) {
+                e.preventDefault();
+                applyPerk(currentPerkChoices[idx]);
+            }
+        }
+    });
 
     btnStartGame?.addEventListener("click", startNewRound);
     btnPlayAgain?.addEventListener("click", startNewRound);

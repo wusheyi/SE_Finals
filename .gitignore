@@ -487,6 +487,10 @@ $RECYCLE.BIN/
 
 #ai coding
 AGENTS.md
+.agents/skills/
+skills-lock.json
+DESIGN.md
+AGY_UI_UX_REDESIGN_PROMPT.md
 
 # Local QA reports & screenshots
 QA_HANDOFF.md

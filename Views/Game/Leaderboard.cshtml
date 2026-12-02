@@ -4,27 +4,36 @@
     ViewData["Title"] = $"{(isSettledOrLater ? "結算排行榜" : "即時排行榜")} - {Model.Slot.Venue!.Name}";
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+<div class="nk-page-header">
     <div>
         <div class="d-flex flex-wrap gap-2 mb-1">
             <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
                 @Model.Slot.Venue.Campus.ToDisplayName()
             </span>
+            <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle">
+                @Model.Slot.Venue.Category.ToDisplayName()
+            </span>
             <span class="badge @Model.Slot.Status.ToBadgeClass()">
                 @Model.Slot.Status.ToDisplayName()
             </span>
         </div>
-        <h1 class="h3 fw-bold mb-1">🏆 @Model.Slot.Venue.Name — @(isSettledOrLater ? "競賽結算排行榜" : "競賽即時排行榜")</h1>
-        <p class="text-muted small mb-0">
-            場地時段：@Model.Slot.StartTime.ToString("yyyy/MM/dd HH:mm") – @Model.Slot.EndTime.ToString("HH:mm")
+        <h1 class="h3 fw-bold mb-1">@Model.Slot.Venue.Name — @(isSettledOrLater ? "競賽結算排行榜" : "競賽即時排行榜")</h1>
+        <p class="text-muted small mb-0 nk-tabular">
+            借用時段：@Model.Slot.StartTime.ToString("yyyy/MM/dd HH:mm") – @Model.Slot.EndTime.ToString("HH:mm")
             ｜ 每人限玩 @Model.Slot.MaxAttemptsPerUser 局（取最高分）
         </p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex flex-wrap gap-2">
         @if (Model.Slot.Status == SlotStatus.CompetitionActive && Model.IsCurrentUserRegistered && Model.CurrentUser?.Role != UserRole.Admin)
         {
             <a class="btn btn-danger fw-semibold" asp-controller="Game" asp-action="Play" asp-route-slotId="@Model.Slot.Id">
                 進入《金魚すくい》挑戰
+            </a>
+        }
+        @if (Model.CurrentUser?.Role == UserRole.Admin)
+        {
+            <a class="btn btn-warning text-dark fw-semibold" asp-controller="Admin" asp-action="Index">
+                返回管理後台
             </a>
         }
         <a class="btn btn-outline-secondary" asp-controller="Venues" asp-action="Index">
@@ -33,27 +42,30 @@
     </div>
 </div>
 
-<div class="card border-0 shadow-sm">
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th class="ps-4" style="width: 90px;">名次</th>
-                    <th>參賽學生</th>
-                    <th class="text-end">最高驗證分數</th>
-                    <th class="text-center">已使用局數</th>
-                    <th class="pe-4">@(isSettledOrLater ? "結算結果" : "目前結算預測")</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (!Model.Entries.Any())
-                {
+@if (!Model.Entries.Any())
+{
+    <div class="nk-empty-state" role="status">
+        <p class="h6 fw-bold mb-1">本場次目前尚無參賽者紀錄</p>
+        <p class="small text-muted mb-3">學生於開放登記期完成登記並進入競賽後，驗證成績將即時呈現於此。</p>
+        <a class="btn btn-primary btn-sm" asp-controller="Venues" asp-action="Index">瀏覽其他開放場次</a>
+    </div>
+}
+else
+{
+    <div class="card border-0 shadow-sm">
+        <div class="nk-table-scroll-hint">← 可左右滑動檢視完整排行欄位 →</div>
+        <div class="table-responsive" aria-label="場次排行榜表格">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
                     <tr>
-                        <td colspan="5" class="text-center text-muted py-5">目前尚無登記者紀錄。</td>
+                        <th class="ps-4 text-nowrap" style="width: 96px;">名次</th>
+                        <th class="text-nowrap">參賽學生</th>
+                        <th class="text-end text-nowrap">最高驗證分數</th>
+                        <th class="text-center text-nowrap">已使用局數</th>
+                        <th class="pe-4 text-nowrap">@(isSettledOrLater ? "結算結果" : "目前結算預測")</th>
                     </tr>
-                }
-                else
-                {
+                </thead>
+                <tbody>
                     @foreach (var entry in Model.Entries)
                     {
                         var outcomeClass = isSettledOrLater
@@ -66,8 +78,8 @@
                                     2 or 3 => "bg-info text-dark",
                                     _ => "bg-warning text-dark"
                                 });
-                        <tr class="@(entry.IsCurrentUser ? "table-warning" : "")">
-                            <td class="ps-4 fw-bold fs-5">
+                        <tr class="@(entry.IsCurrentUser ? "nk-row-me" : "")">
+                            <td class="ps-4 fw-bold fs-5 nk-tabular text-nowrap">
                                 @(entry.Rank switch { 1 => "🥇 1", 2 => "🥈 2", 3 => "🥉 3", _ => entry.Rank.ToString() })
                             </td>
                             <td>
@@ -78,17 +90,17 @@
                                         <span class="badge bg-primary ms-1">我</span>
                                     }
                                 </div>
-                                <div class="small text-muted">@entry.StudentId</div>
+                                <div class="small text-muted nk-tabular">@entry.StudentId</div>
                             </td>
-                            <td class="text-end fw-bold fs-5 text-primary">@entry.BestScore 分</td>
-                            <td class="text-center">@entry.AttemptsUsed / @Model.Slot.MaxAttemptsPerUser</td>
-                            <td class="pe-4">
+                            <td class="text-end fw-bold fs-5 text-primary nk-tabular text-nowrap">@entry.BestScore 分</td>
+                            <td class="text-center nk-tabular text-nowrap">@entry.AttemptsUsed / @Model.Slot.MaxAttemptsPerUser</td>
+                            <td class="pe-4 text-nowrap">
                                 <span class="badge @outcomeClass">@entry.ProjectedOutcome</span>
                             </td>
                         </tr>
                     }
-                }
-            </tbody>
-        </table>
+                </tbody>
+            </table>
+        </div>
     </div>
-</div>
+}

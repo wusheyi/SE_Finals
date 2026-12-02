@@ -10,7 +10,7 @@
     @Html.AntiForgeryToken()
 </form>
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+<div class="nk-page-header">
     <div>
         <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
             <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
@@ -19,93 +19,68 @@
             <span class="badge @Model.Slot.Status.ToBadgeClass()">
                 @Model.Slot.Status.ToDisplayName()
             </span>
-            <span class="text-muted small">
-                場地時段：@Model.Slot.StartTime.ToString("yyyy/MM/dd HH:mm") – @Model.Slot.EndTime.ToString("HH:mm")
+            <span class="text-muted small nk-tabular">
+                借用時段：@Model.Slot.StartTime.ToString("yyyy/MM/dd HH:mm") – @Model.Slot.EndTime.ToString("HH:mm")
             </span>
         </div>
-        <h1 class="h4 fw-bold mb-0">🏮 《金魚すくい》限時搶位賽 — @Model.Slot.Venue.Name</h1>
+        <h1 class="h4 fw-bold mb-0">《金魚すくい》限時搶位賽 — @Model.Slot.Venue.Name</h1>
     </div>
     <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-sm btn-outline-warning text-dark fw-semibold" asp-controller="Shop" asp-action="Index">
-            強化裝備（餘額 @Model.CurrentUser.CampusCoins 幣）
+        <a class="btn btn-sm btn-warning text-dark fw-semibold nk-tabular" asp-controller="Shop" asp-action="Index">
+            強化裝備（@Model.CurrentUser.CampusCoins 幣）
         </a>
         <a class="btn btn-sm btn-outline-primary" asp-controller="Game" asp-action="Leaderboard" asp-route-slotId="@Model.Slot.Id">
             完整排行榜
         </a>
         <a class="btn btn-sm btn-outline-secondary" asp-controller="Venues" asp-action="Index">
-            返回場地列表
+            返回場地
         </a>
     </div>
 </div>
 
-<!-- 玩家局外屬性與局數摘要 -->
-<div class="card border-0 shadow-sm mb-3">
-    <div class="card-body py-2 px-3">
-        <div class="row align-items-center g-2 small">
-            <div class="col-lg-7 d-flex flex-wrap gap-3">
-                <span>
-                    📜 <strong>加厚宣紙 Lv.@Model.PlayerStats.PaperLevel</strong>
-                    <span class="text-muted">(@Model.PlayerStats.MaxDurability 耐久)</span>
-                </span>
-                <span>
-                    ⭕ <strong>特大網框 Lv.@Model.PlayerStats.NetFrameLevel</strong>
-                    <span class="text-muted">(@Model.PlayerStats.ScoopRadius px)</span>
-                </span>
-                <span>
-                    🐱 <strong>好運招財貓 Lv.@Model.PlayerStats.LuckyCatLevel</strong>
-                    <span class="text-muted">(+@Model.PlayerStats.LuckBonusPercent% 幸運)</span>
-                </span>
-            </div>
-            <div class="col-lg-5 text-lg-end d-flex flex-wrap justify-content-lg-end gap-3">
-                <span>已遊玩局數：<strong id="hudAttempts">@attemptsUsed / @maxAttempts</strong></span>
-                <span>個人最高分：<strong id="hudBestScore" class="text-success">@bestScore</strong> 分</span>
-            </div>
-        </div>
-    </div>
-</div>
-
 <div class="row g-4">
-    <!-- 左側：HUD + HTML5 Canvas 遊戲區 -->
+    <!-- 左側主任務區：HUD + HTML5 Canvas 遊戲區 + 裝備摘要 -->
     <div class="col-xl-8">
-        <!-- 即時 HUD -->
+        <!-- 即時核心 HUD（手機與桌面皆優先顯示倒數、分數與耐久） -->
         <div class="card border-0 shadow-sm mb-3">
             <div class="card-body py-3">
                 <div class="row g-3 align-items-center">
                     <div class="col-6 col-md-3">
                         <div class="small text-muted">剩餘時間</div>
-                        <div class="fs-3 fw-bold text-danger lh-1" id="hudTimer">60.0s</div>
+                        <div class="fs-3 fw-bold text-danger lh-1 nk-tabular" id="hudTimer">60.0s</div>
                     </div>
                     <div class="col-6 col-md-3">
                         <div class="small text-muted">本局得分</div>
-                        <div class="d-flex align-items-center gap-2">
-                            <span class="fs-3 fw-bold text-primary lh-1" id="hudScore">0</span>
+                        <div class="d-flex flex-wrap align-items-center gap-1">
+                            <span class="fs-3 fw-bold text-primary lh-1 nk-tabular" id="hudScore">0</span>
                             <span class="badge bg-warning text-dark d-none" id="hudMultiplierBadge">×2 孤注一擲</span>
                         </div>
                     </div>
                     <div class="col-12 col-md-6">
-                        <div class="d-flex justify-content-between small mb-1">
-                            <span class="text-muted fw-semibold">紙網耐久度（移動過快或撈大魚加速耗損）</span>
-                            <span class="fw-bold" id="hudDurabilityText">@Model.PlayerStats.MaxDurability / @Model.PlayerStats.MaxDurability</span>
+                        <div class="d-flex justify-content-between small mb-1 gap-2">
+                            <span class="text-muted fw-semibold">紙網耐久度</span>
+                            <span class="fw-bold nk-tabular" id="hudDurabilityText">@Model.PlayerStats.MaxDurability / @Model.PlayerStats.MaxDurability</span>
                         </div>
                         <div class="progress" style="height: 14px;">
-                            <div id="hudDurabilityBar" class="progress-bar bg-success" role="progressbar" style="width: 100%"></div>
+                            <div id="hudDurabilityBar" class="progress-bar bg-success" role="progressbar" style="width: 100%"
+                                 aria-label="紙網耐久度" aria-valuenow="@Model.PlayerStats.MaxDurability" aria-valuemin="0" aria-valuemax="@Model.PlayerStats.MaxDurability"></div>
                         </div>
                     </div>
                 </div>
 
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3 pt-2 border-top small">
-                    <div class="d-flex flex-wrap gap-3">
-                        <span>🐟 小紅魚 (10分)：<strong id="hudRedCount">0</strong></span>
-                        <span>🐠 蘭壽 (30分)：<strong id="hudRanchuCount">0</strong></span>
-                        <span>🎏 高分錦鯉 (80分)：<strong id="hudKoiCount">0</strong></span>
+                    <div class="d-flex flex-wrap gap-3 nk-tabular">
+                        <span>🐟 小紅魚(10)：<strong id="hudRedCount">0</strong></span>
+                        <span>🐠 蘭壽(30)：<strong id="hudRanchuCount">0</strong></span>
+                        <span>🎏 錦鯉(80)：<strong id="hudKoiCount">0</strong></span>
                     </div>
-                    <div id="hudActiveBuffs" class="d-flex flex-wrap gap-1"></div>
+                    <div id="hudActiveBuffs" class="d-flex flex-wrap gap-1" aria-live="polite"></div>
                 </div>
             </div>
         </div>
 
         <!-- Canvas 容器與三種覆蓋層 -->
-        <div class="game-stage-wrapper rounded-4 overflow-hidden shadow position-relative"
+        <div class="game-stage-wrapper rounded-4 overflow-hidden shadow position-relative mb-3"
              id="goldfishApp"
              data-slot-id="@Model.Slot.Id"
              data-can-start="@Model.CanStartGame.ToString().ToLowerInvariant()"
@@ -116,17 +91,19 @@
              data-submit-url="@Url.Action("SubmitResult", "Game")"
              data-leaderboard-url="@Url.Action("LeaderboardData", "Game", new { slotId = Model.Slot.Id })">
 
-            <canvas id="goldfishCanvas" width="900" height="520" class="w-100 d-block"></canvas>
+            <canvas id="goldfishCanvas" width="900" height="520" class="w-100 d-block"
+                    role="img" aria-label="金魚すくい撈金魚遊戲池"></canvas>
 
             <!-- 1. 開局準備覆蓋層 -->
-            <div id="startOverlay" class="game-overlay d-flex align-items-center justify-content-center p-4">
-                <div class="overlay-card bg-white rounded-4 p-4 shadow-lg text-center" style="max-width: 520px;">
+            <div id="startOverlay" class="game-overlay d-flex align-items-center justify-content-center p-3 p-md-4"
+                 role="dialog" aria-modal="true" aria-labelledby="startOverlayTitle">
+                <div class="overlay-card bg-white rounded-4 p-4 shadow-lg text-center w-100" style="max-width: 520px;">
                     <div class="badge bg-danger mb-2 px-3 py-2">60 秒肉鴿撈金魚競賽</div>
-                    <h2 class="h4 fw-bold mb-2">準備好下網了嗎？</h2>
+                    <h2 id="startOverlayTitle" class="h4 fw-bold mb-2">準備好下網了嗎？</h2>
                     <ul class="text-start small text-secondary mb-3 ps-3">
-                        <li><strong>移動滑鼠</strong>操控紙網，<strong>點擊左鍵</strong>撈取網框內的金魚。</li>
-                        <li><strong>水壓與魚重機制</strong>：游標移動過快會承受水壓耗損耐久；大魚分數高但扣較多耐久，歸零即結束。</li>
-                        <li><strong>肉鴿三選一</strong>：每 <strong>15 秒</strong>暫停遊戲並彈出三張隨機天賦卡，靈活搭配衝高分！</li>
+                        <li class="mb-1"><strong>滑鼠／觸控移動</strong>操控紙網，<strong>點擊</strong>撈取網框內的金魚。</li>
+                        <li class="mb-1"><strong>水壓與魚重</strong>：移動過快承受水壓扣耐久；大魚分數高但耗損多，歸零即結束。</li>
+                        <li class="mb-1"><strong>肉鴿三選一</strong>：每 <strong>15 秒</strong>暫停並彈出三張隨機天賦卡（可用滑鼠點擊或按鍵盤 <code>1</code> / <code>2</code> / <code>3</code>）。</li>
                         <li><strong>防作弊驗算</strong>：開局核發唯一 <code>SessionId</code>，結算由後端驗算時長與魚種分數。</li>
                     </ul>
 
@@ -135,39 +112,44 @@
                         <button type="button" id="btnStartGame" class="btn btn-danger btn-lg fw-bold px-5 shadow-sm">
                             開始本局競賽
                         </button>
-                        <div class="small text-muted mt-2" id="startStatusHint">
+                        <div class="small text-muted mt-2" id="startStatusHint" aria-live="polite">
                             點擊開始即消耗 1 次競賽局數並向伺服器核發 SessionId
                         </div>
                     }
                     else
                     {
-                        <div class="alert alert-warning small mb-3">@Model.DisabledReason</div>
-                        <a class="btn btn-outline-primary" asp-controller="Venues" asp-action="Index">返回場地列表</a>
+                        <div class="alert alert-warning small mb-3" role="status">@Model.DisabledReason</div>
+                        <div class="d-flex flex-wrap justify-content-center gap-2">
+                            <a class="btn btn-outline-primary" asp-controller="Game" asp-action="Leaderboard" asp-route-slotId="@Model.Slot.Id">查看本場排行榜</a>
+                            <a class="btn btn-outline-secondary" asp-controller="Venues" asp-action="Index">返回場地列表</a>
+                        </div>
                     }
                 </div>
             </div>
 
             <!-- 2. 每 15 秒肉鴿三選一天賦覆蓋層 -->
-            <div id="perkOverlay" class="game-overlay d-none align-items-center justify-content-center p-3 p-md-4">
-                <div class="overlay-card bg-dark text-white rounded-4 p-4 shadow-lg w-100" style="max-width: 780px;">
+            <div id="perkOverlay" class="game-overlay d-none align-items-center justify-content-center p-3 p-md-4"
+                 role="dialog" aria-modal="true" aria-labelledby="perkOverlayTitle">
+                <div class="overlay-card bg-dark text-white rounded-4 p-3 p-md-4 shadow-lg w-100" style="max-width: 780px;">
                     <div class="text-center mb-3">
-                        <span class="badge bg-warning text-dark px-3 py-1 fw-semibold mb-1" id="perkRoundLabel">第 1 次天賦抉擇</span>
-                        <h3 class="h5 fw-bold mb-1">遊戲暫停 — 請選擇一項肉鴿天賦</h3>
-                        <p class="small text-white-50 mb-0">點擊下方任一張天賦卡立即生效並繼續倒數</p>
+                        <span class="badge bg-warning text-dark px-3 py-1 fw-semibold mb-1 nk-tabular" id="perkRoundLabel">第 1 次天賦抉擇</span>
+                        <h3 id="perkOverlayTitle" class="h5 fw-bold mb-1">遊戲暫停 — 請選擇一項肉鴿天賦</h3>
+                        <p class="small text-white-50 mb-0">點擊卡片或按鍵盤 1 / 2 / 3 立即生效並恢復倒數</p>
                     </div>
                     <div id="perkChoicesContainer" class="row g-3"></div>
                 </div>
             </div>
 
             <!-- 3. 本局結算覆蓋層 -->
-            <div id="resultOverlay" class="game-overlay d-none align-items-center justify-content-center p-4">
+            <div id="resultOverlay" class="game-overlay d-none align-items-center justify-content-center p-3 p-md-4"
+                 role="dialog" aria-modal="true" aria-labelledby="resultTitle">
                 <div class="overlay-card bg-white rounded-4 p-4 shadow-lg text-center w-100" style="max-width: 520px;">
                     <div id="resultBadge" class="badge bg-success mb-2 px-3 py-2">後端防作弊驗算通過</div>
                     <h2 class="h4 fw-bold mb-1" id="resultTitle">時間到！本局結算</h2>
-                    <p class="small text-muted mb-3" id="resultMessage"></p>
+                    <p class="small text-muted mb-3" id="resultMessage" aria-live="polite"></p>
 
-                    <div class="display-5 fw-bold text-primary mb-2" id="resultScore">0 分</div>
-                    <div class="small text-secondary mb-3" id="resultBreakdown"></div>
+                    <div class="display-5 fw-bold text-primary mb-2 nk-tabular" id="resultScore">0 分</div>
+                    <div class="small text-secondary mb-2 nk-tabular" id="resultBreakdown"></div>
                     <div class="small text-muted mb-4" id="resultPerks"></div>
 
                     <div class="d-flex flex-wrap justify-content-center gap-2">
@@ -185,24 +167,51 @@
                 </div>
             </div>
         </div>
+
+        <!-- 玩家局外屬性與局數摘要（緊接於遊戲區下方，不擠壓手機首屏） -->
+        <div class="card border-0 shadow-sm">
+            <div class="card-body py-2 px-3">
+                <div class="row align-items-center g-2 small">
+                    <div class="col-lg-7 d-flex flex-wrap gap-3 nk-tabular">
+                        <span>
+                            📜 <strong>加厚宣紙 Lv.@Model.PlayerStats.PaperLevel</strong>
+                            <span class="text-muted">(@Model.PlayerStats.MaxDurability 耐久)</span>
+                        </span>
+                        <span>
+                            ⭕ <strong>特大網框 Lv.@Model.PlayerStats.NetFrameLevel</strong>
+                            <span class="text-muted">(@Model.PlayerStats.ScoopRadius px)</span>
+                        </span>
+                        <span>
+                            🐱 <strong>好運招財貓 Lv.@Model.PlayerStats.LuckyCatLevel</strong>
+                            <span class="text-muted">(+@Model.PlayerStats.LuckBonusPercent% 幸運)</span>
+                        </span>
+                    </div>
+                    <div class="col-lg-5 text-lg-end d-flex flex-wrap justify-content-lg-end gap-3 nk-tabular">
+                        <span>已遊玩局數：<strong id="hudAttempts">@attemptsUsed / @maxAttempts</strong></span>
+                        <span>個人最高分：<strong id="hudBestScore" class="text-success">@bestScore</strong> 分</span>
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- 右側：本場次即時分數排行榜 -->
     <div class="col-xl-4">
         <div class="card border-0 shadow-sm h-100">
-            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center gap-2">
                 <div>
-                    <h2 class="h6 fw-bold mb-0">🏆 本場次即時分數排行榜</h2>
+                    <h2 class="h6 fw-bold mb-0">本場次即時分數排行榜</h2>
                     <small class="text-muted">第 1 名正取・第 2–3 名候補・其餘陪跑補償</small>
                 </div>
-                <button type="button" id="btnRefreshLeaderboard" class="btn btn-sm btn-outline-secondary">重整</button>
+                <button type="button" id="btnRefreshLeaderboard" class="btn btn-sm btn-outline-secondary text-nowrap">重整</button>
             </div>
+            <div id="leaderboardRefreshStatus" class="small text-muted px-3 py-1 bg-light border-bottom d-none" aria-live="polite"></div>
             <div class="card-body p-0">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0 small">
                         <thead class="table-light">
                             <tr>
-                                <th class="ps-3" style="width: 56px;">名次</th>
+                                <th class="ps-3" style="width: 64px;">名次</th>
                                 <th>參賽者</th>
                                 <th class="text-end">最高分</th>
                                 <th class="text-end pe-3">局數</th>
@@ -219,8 +228,8 @@
                             {
                                 @foreach (var entry in Model.Leaderboard)
                                 {
-                                    <tr class="@(entry.IsCurrentUser ? "table-warning" : "")">
-                                        <td class="ps-3 fw-bold">
+                                    <tr class="@(entry.IsCurrentUser ? "nk-row-me" : "")">
+                                        <td class="ps-3 fw-bold nk-tabular">
                                             @(entry.Rank switch { 1 => "🥇 1", 2 => "🥈 2", 3 => "🥉 3", _ => entry.Rank.ToString() })
                                         </td>
                                         <td>
@@ -231,10 +240,10 @@
                                                     <span class="badge bg-primary ms-1">我</span>
                                                 }
                                             </div>
-                                            <div class="text-muted" style="font-size: 0.78rem;">@entry.StudentId</div>
+                                            <div class="text-muted nk-tabular" style="font-size: 0.78rem;">@entry.StudentId</div>
                                         </td>
-                                        <td class="text-end fw-bold text-primary">@entry.BestScore</td>
-                                        <td class="text-end pe-3 text-muted">@entry.AttemptsUsed / @maxAttempts</td>
+                                        <td class="text-end fw-bold text-primary nk-tabular">@entry.BestScore</td>
+                                        <td class="text-end pe-3 text-muted nk-tabular">@entry.AttemptsUsed / @maxAttempts</td>
                                     </tr>
                                 }
                             }

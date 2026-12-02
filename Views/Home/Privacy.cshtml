@@ -1,6 +1,67 @@
 ﻿@{
-    ViewData["Title"] = "Privacy Policy";
+    ViewData["Title"] = "隱私與資料說明";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<div class="nk-page-header">
+    <div>
+        <span class="nk-page-kicker">Data &amp; Privacy</span>
+        <h1 class="h3 fw-bold mb-1">隱私與資料處理說明</h1>
+        <p class="text-muted mb-0">以下僅說明本專案實際儲存與使用之資料範圍，供高科大校園場地租借專題展示與驗證參考。</p>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" asp-controller="Home" asp-action="Index">← 返回首頁</a>
+</div>
+
+<div class="row g-3">
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <span class="badge bg-primary mb-2">1. 帳號與身分驗證</span>
+                <h2 class="h6 fw-bold mb-2">學號、角色與登入 Cookie</h2>
+                <p class="small text-muted mb-0">
+                    系統於 SQL Server 的 <code>Users</code> 資料表儲存學號／管理員帳號、顯示姓名、角色與單向雜湊密碼（透過 ASP.NET Core <code>PasswordHasher</code> 處理，不儲存明文密碼）。登入後僅寫入必要的驗證 Cookie（<code>NkustGoldfishAuth</code>，有效期限 8 小時）以維持登入狀態與權限檢查。
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <span class="badge bg-danger mb-2">2. 競賽與防作弊紀錄</span>
+                <h2 class="h6 fw-bold mb-2">場地登記、裝備與遊戲工作階段</h2>
+                <p class="small text-muted mb-0">
+                    學生登記場次、購買局外強化或進行《金魚すくい》競賽時，系統將寫入 <code>Registrations</code>、<code>UserUpgrades</code> 與 <code>GameSessions</code>，包含開局核發之唯一 <code>SessionId</code>、遊玩時間、裝備快照、魚種明細與天賦清單，僅用於防作弊驗算、排行榜計算與場地資格結算。
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <span class="badge bg-warning text-dark mb-2">3. 校園信用與獎懲記錄</span>
+                <h2 class="h6 fw-bold mb-2">信用幣、信用積分與停權期限</h2>
+                <p class="small text-muted mb-0">
+                    系統依場次結算與現場報到結果更新信用幣（<code>CampusCoins</code>）、信用積分（<code>CreditScore</code>）與停權截止時間（<code>SuspendedUntil</code>），用於陪跑補償（+100 幣）、準時報到獎勵（+150 幣／+5 分）與放鳥處分（-20 分／停權 7 天）。
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-body p-4">
+                <span class="badge bg-info text-dark mb-2">4. 資料存放與外部服務</span>
+                <h2 class="h6 fw-bold mb-2">無第三方廣告與跨站追蹤</h2>
+                <p class="small text-muted mb-0">
+                    所有業務資料均儲存於專案設定之 SQL Server 資料庫，不向第三方廣告商或外部追蹤平台傳送使用者個資。字型若無法連線載入時，將自動回退至系統內建之繁體中文無襯線字型。
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="mt-4 d-flex flex-wrap gap-2">
+    <a class="btn btn-primary fw-semibold" asp-controller="Venues" asp-action="Index">瀏覽校園場地與登記</a>
+    <a class="btn btn-outline-secondary" asp-controller="Home" asp-action="Index">返回首頁</a>
+</div>

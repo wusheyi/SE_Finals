@@ -2,9 +2,12 @@
 @{
     var currentUser = ViewBag.CurrentUser as WebApp.Models.User;
     var returnUrl = $"{Context.Request.Path}{Context.Request.QueryString}";
+    var isAdmin = currentUser?.Role == UserRole.Admin;
+    var isSuspended = currentUser?.SuspendedUntil is DateTime until && until > DateTime.Now;
+    var attemptsExhausted = Model.CurrentUserAttemptsUsed >= Model.MaxAttemptsPerUser;
 }
 
-<div class="card h-100 border-0 shadow-sm venue-slot-card">
+<article class="card h-100 border-0 shadow-sm venue-slot-card">
     <div class="card-body d-flex flex-column">
         <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
             <div class="d-flex flex-wrap gap-1">
@@ -15,13 +18,13 @@
                     @Model.Category.ToDisplayName()
                 </span>
             </div>
-            <span class="badge @Model.Status.ToBadgeClass()">
+            <span class="badge @Model.Status.ToBadgeClass() flex-shrink-0">
                 @Model.Status.ToDisplayName()
             </span>
         </div>
 
-        <h5 class="card-title fw-bold mb-1">@Model.VenueName</h5>
-        <p class="text-muted small mb-2">
+        <h3 class="h5 card-title fw-bold mb-1 text-break">@Model.VenueName</h3>
+        <p class="text-muted small mb-2 nk-tabular">
             位置：@Model.Location ｜ 容納 @Model.Capacity 人
         </p>
 
@@ -30,18 +33,18 @@
             <p class="card-text small text-secondary mb-3">@Model.Description</p>
         }
 
-        <div class="slot-meta-box rounded p-2 mb-3 small">
-            <div class="d-flex justify-content-between">
+        <div class="slot-meta-box rounded p-2 px-3 mb-3 small">
+            <div class="d-flex flex-wrap justify-content-between gap-1">
                 <span class="text-muted">借用時段</span>
-                <span class="fw-semibold">@Model.StartTime.ToString("yyyy/MM/dd HH:mm") – @Model.EndTime.ToString("HH:mm")</span>
+                <span class="fw-semibold nk-tabular">@Model.StartTime.ToString("yyyy/MM/dd HH:mm") – @Model.EndTime.ToString("HH:mm")</span>
             </div>
-            <div class="d-flex justify-content-between mt-1">
+            <div class="d-flex flex-wrap justify-content-between gap-1 mt-1">
                 <span class="text-muted">競賽窗口</span>
-                <span>@Model.CompetitionStartTime.ToString("MM/dd HH:mm") – @Model.CompetitionEndTime.ToString("HH:mm")</span>
+                <span class="nk-tabular">@Model.CompetitionStartTime.ToString("MM/dd HH:mm") – @Model.CompetitionEndTime.ToString("HH:mm")</span>
             </div>
-            <div class="d-flex justify-content-between mt-1">
+            <div class="d-flex flex-wrap justify-content-between gap-1 mt-1">
                 <span class="text-muted">已登記參賽人數</span>
-                <span class="fw-bold text-primary">@Model.RegistrationCount 人（上限 @Model.MaxAttemptsPerUser 局）</span>
+                <span class="fw-bold text-primary nk-tabular">@Model.RegistrationCount 人（上限 @Model.MaxAttemptsPerUser 局）</span>
             </div>
         </div>
 
@@ -55,24 +58,33 @@
                         登入後登記搶位
                     </a>
                 }
-                else if (currentUser.Role == UserRole.Admin)
+                else if (isAdmin)
                 {
-                    <button type="button" class="btn btn-outline-secondary w-100" disabled>
-                        管理員檢視模式（僅供學生登記）
-                    </button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary flex-grow-1" disabled>
+                            管理員檢視（僅供學生登記）
+                        </button>
+                        <a class="btn btn-outline-primary text-nowrap" asp-controller="Admin" asp-action="Index">後台</a>
+                    </div>
                 }
                 else if (Model.IsCurrentUserRegistered)
                 {
                     <div class="d-flex gap-2">
-                        <span class="btn btn-success flex-grow-1 disabled">
+                        <span class="btn btn-success flex-grow-1 disabled" aria-disabled="true">
                             已登記參賽資格
                         </span>
                         <form asp-controller="Venues" asp-action="CancelRegistration" method="post" class="m-0">
                             <input type="hidden" name="slotId" value="@Model.SlotId" />
                             <input type="hidden" name="returnUrl" value="@returnUrl" />
-                            <button type="submit" class="btn btn-outline-danger">取消</button>
+                            <button type="submit" class="btn btn-outline-danger text-nowrap">取消</button>
                         </form>
                     </div>
+                }
+                else if (isSuspended)
+                {
+                    <button type="button" class="btn btn-outline-danger w-100" disabled>
+                        停權中（至 @currentUser.SuspendedUntil!.Value.ToString("MM/dd HH:mm")）
+                    </button>
                 }
                 else
                 {
@@ -87,21 +99,44 @@
             }
             else if (Model.Status == SlotStatus.CompetitionActive)
             {
-                if (Model.IsCurrentUserRegistered && currentUser?.Role != UserRole.Admin)
+                if (currentUser is null)
                 {
                     <div class="d-flex gap-2">
-                        <a class="btn btn-danger flex-grow-1 fw-semibold"
-                           asp-controller="Game" asp-action="Play" asp-route-slotId="@Model.SlotId">
-                            進入《金魚すくい》(@Model.CurrentUserAttemptsUsed/@Model.MaxAttemptsPerUser)
+                        <a class="btn btn-outline-primary flex-grow-1"
+                           asp-controller="Account" asp-action="Login" asp-route-returnUrl="@returnUrl">
+                            登入檢視參賽資格
                         </a>
-                        <a class="btn btn-outline-primary"
+                        <a class="btn btn-outline-secondary text-nowrap"
+                           asp-controller="Game" asp-action="Leaderboard" asp-route-slotId="@Model.SlotId">
+                            排行榜
+                        </a>
+                    </div>
+                }
+                else if (Model.IsCurrentUserRegistered && !isAdmin)
+                {
+                    <div class="d-flex gap-2">
+                        @if (attemptsExhausted)
+                        {
+                            <a class="btn btn-outline-secondary flex-grow-1 fw-semibold nk-tabular"
+                               asp-controller="Game" asp-action="Play" asp-route-slotId="@Model.SlotId">
+                                局數已用完 (@Model.CurrentUserAttemptsUsed/@Model.MaxAttemptsPerUser)
+                            </a>
+                        }
+                        else
+                        {
+                            <a class="btn btn-danger flex-grow-1 fw-semibold nk-tabular"
+                               asp-controller="Game" asp-action="Play" asp-route-slotId="@Model.SlotId">
+                                進入《金魚すくい》(@Model.CurrentUserAttemptsUsed/@Model.MaxAttemptsPerUser)
+                            </a>
+                        }
+                        <a class="btn btn-outline-primary text-nowrap"
                            asp-controller="Game" asp-action="Leaderboard" asp-route-slotId="@Model.SlotId">
                             排行榜
                         </a>
                     </div>
                     @if (Model.CurrentUserBestScore > 0)
                     {
-                        <div class="text-center small text-success fw-semibold mt-1">
+                        <div class="text-center small text-success fw-semibold mt-1 nk-tabular">
                             個人目前最高分：@Model.CurrentUserBestScore 分
                         </div>
                     }
@@ -110,9 +145,9 @@
                 {
                     <div class="d-flex gap-2">
                         <button type="button" class="btn btn-outline-secondary flex-grow-1" disabled>
-                            @(currentUser?.Role == UserRole.Admin ? "管理員檢視（競賽中）" : "未登記（競賽中）")
+                            @(isAdmin ? "管理員檢視（競賽中）" : "未登記（競賽進行中）")
                         </button>
-                        <a class="btn btn-outline-primary"
+                        <a class="btn btn-outline-primary text-nowrap"
                            asp-controller="Game" asp-action="Leaderboard" asp-route-slotId="@Model.SlotId">
                             排行榜
                         </a>
@@ -126,6 +161,12 @@
                     {
                         <div class="small text-center fw-semibold text-success">
                             正取借用人：@Model.WinnerDisplayName
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="small text-center text-muted">
+                            本場次無正取借用人
                         </div>
                     }
                     @if (Model.CurrentUserResult.HasValue && Model.CurrentUserResult != RegistrationResult.Registered)
@@ -144,4 +185,4 @@
             }
         </div>
     </div>
-</div>
+</article>

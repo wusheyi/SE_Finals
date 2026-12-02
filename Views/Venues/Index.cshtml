@@ -2,20 +2,33 @@
 @{
     ViewData["Title"] = "校園場地與登記";
     ViewBag.CurrentUser = Model.CurrentUser;
+    var hasFilters = Model.SelectedCampus.HasValue || Model.SelectedCategory.HasValue || Model.SelectedStatus.HasValue;
+    var isSuspended = Model.CurrentUser?.SuspendedUntil is DateTime until && until > DateTime.Now;
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+<div class="nk-page-header">
     <div>
+        <span class="nk-page-kicker">NKUST Venues</span>
         <h1 class="h3 fw-bold mb-1">高科大校園場地與時段登記</h1>
-        <p class="text-muted mb-0">依校區、場地類型與狀態篩選，點擊「登記參加搶位」即可取得該時段的《金魚すくい》參賽資格。</p>
+        <p class="text-muted mb-0">依校區、場地類型與時段狀態篩選；開放期可立即登記搶位，競賽期可進入《金魚すくい》挑戰。</p>
     </div>
-    <span class="badge bg-dark fs-6 px-3 py-2">共 @Model.Slots.Count 個時段</span>
+    <span class="badge bg-dark fs-6 px-3 py-2 nk-tabular">共 @Model.Slots.Count 個時段</span>
 </div>
+
+@if (isSuspended)
+{
+    <div class="alert alert-danger shadow-sm nk-alert mb-4" role="alert">
+        <span class="nk-alert-icon" aria-hidden="true">!</span>
+        <div>
+            您的帳號因先前無故放鳥，目前停權至 <strong class="nk-tabular">@Model.CurrentUser!.SuspendedUntil!.Value.ToString("yyyy/MM/dd HH:mm")</strong>，期間暫時無法登記新場次；已登記場次之排行榜與歷史結果仍可檢視。
+        </div>
+    </div>
+}
 
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-body">
-        <form asp-controller="Venues" asp-action="Index" method="get" class="row g-3 align-items-end">
-            <div class="col-md-4">
+        <form asp-controller="Venues" asp-action="Index" method="get" class="row g-3 align-items-end" aria-label="場地時段篩選表單">
+            <div class="col-sm-6 col-lg-4">
                 <label for="campus" class="form-label fw-semibold small">高科大校區</label>
                 <select id="campus" name="campus" class="form-select">
                     <option value="">全部校區（建工／燕巢／第一／楠梓／旗津）</option>
@@ -27,7 +40,7 @@
                     }
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-sm-6 col-lg-3">
                 <label for="category" class="form-label fw-semibold small">場地類型</label>
                 <select id="category" name="category" class="form-select">
                     <option value="">全部類型</option>
@@ -39,7 +52,7 @@
                     }
                 </select>
             </div>
-            <div class="col-md-3">
+            <div class="col-sm-6 col-lg-3">
                 <label for="status" class="form-label fw-semibold small">時段狀態</label>
                 <select id="status" name="status" class="form-select">
                     <option value="">全部狀態</option>
@@ -51,18 +64,40 @@
                     }
                 </select>
             </div>
-            <div class="col-md-2 d-flex gap-2">
+            <div class="col-sm-6 col-lg-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary flex-grow-1 fw-semibold">篩選</button>
                 <a class="btn btn-outline-secondary" asp-controller="Venues" asp-action="Index">重設</a>
             </div>
         </form>
+
+        @if (hasFilters)
+        {
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-3 pt-3 border-top small">
+                <span class="text-muted">已套用條件：</span>
+                @if (Model.SelectedCampus.HasValue)
+                {
+                    <span class="nk-filter-chip">校區：@Model.SelectedCampus.Value.ToDisplayName()</span>
+                }
+                @if (Model.SelectedCategory.HasValue)
+                {
+                    <span class="nk-filter-chip">類型：@Model.SelectedCategory.Value.ToDisplayName()</span>
+                }
+                @if (Model.SelectedStatus.HasValue)
+                {
+                    <span class="nk-filter-chip">狀態：@Model.SelectedStatus.Value.ToDisplayName()</span>
+                }
+                <a class="ms-auto text-decoration-none fw-semibold" asp-controller="Venues" asp-action="Index">清除全部篩選</a>
+            </div>
+        }
     </div>
 </div>
 
 @if (!Model.Slots.Any())
 {
-    <div class="alert alert-info shadow-sm">
-        目前沒有符合篩選條件的場地時段，請調整校區或類型條件後重新查詢。
+    <div class="nk-empty-state" role="status">
+        <p class="h6 fw-bold mb-1">查無符合篩選條件的場地時段</p>
+        <p class="small text-muted mb-3">您可以放寬校區、類型或時段狀態條件，重新探索五大校區開放場次。</p>
+        <a class="btn btn-primary fw-semibold" asp-controller="Venues" asp-action="Index">重設篩選並檢視全部時段</a>
     </div>
 }
 else

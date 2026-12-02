@@ -7,29 +7,34 @@
     <div class="row align-items-center g-3">
         <div class="col-lg-7">
             <span class="badge bg-warning text-dark mb-2 px-3 py-1 fw-semibold">NKUST Admin Console</span>
-            <h1 class="h3 fw-bold mb-1">場地管理員儀表板 & 期末 Demo 專用控制台</h1>
-            <p class="small opacity-90 mb-0">
-                集中管理五大校區場地、開放時段、一鍵切換狀態機（開放登記 → 限時競賽 → 立即結算），並執行現場報到核銷與放鳥候補遞補。
+            <h1 class="h3 fw-bold mb-2">場地管理員儀表板與 Demo 控制台</h1>
+            <p class="small opacity-90 mb-3">
+                集中管理五大校區場地、開放時段與狀態機流轉（開放登記 → 限時競賽 → 立即結算），並執行現場報到核銷與放鳥候補遞補。
             </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-sm btn-warning text-dark fw-semibold" href="#slotConsoleSection">場次控制台</a>
+                <a class="btn btn-sm btn-outline-light" href="#createFormsSection">新增場地與時段</a>
+                <a class="btn btn-sm btn-outline-light" href="#studentCreditSection">學生信用監控</a>
+            </div>
         </div>
         <div class="col-lg-5">
             <div class="row g-2 text-center">
                 <div class="col-4">
-                    <div class="stat-glass rounded-3 p-2">
-                        <div class="fs-4 fw-bold">@Model.TotalVenues</div>
-                        <div class="small opacity-75">總場地</div>
+                    <div class="stat-glass rounded-3 p-2 h-100">
+                        <div class="fs-4 fw-bold nk-tabular">@Model.TotalVenues</div>
+                        <div class="small">總場地</div>
                     </div>
                 </div>
                 <div class="col-4">
-                    <div class="stat-glass rounded-3 p-2">
-                        <div class="fs-4 fw-bold text-warning">@Model.OpenSlotsCount / @Model.CompetitionSlotsCount</div>
-                        <div class="small opacity-75">登記 / 競賽</div>
+                    <div class="stat-glass rounded-3 p-2 h-100">
+                        <div class="fs-4 fw-bold text-warning nk-tabular">@Model.OpenSlotsCount / @Model.CompetitionSlotsCount</div>
+                        <div class="small">登記 / 競賽</div>
                     </div>
                 </div>
                 <div class="col-4">
-                    <div class="stat-glass rounded-3 p-2">
-                        <div class="fs-4 fw-bold text-info">@Model.SettledOrCheckedInCount</div>
-                        <div class="small opacity-75">結算 / 核銷</div>
+                    <div class="stat-glass rounded-3 p-2 h-100">
+                        <div class="fs-4 fw-bold text-info nk-tabular">@Model.SettledOrCheckedInCount</div>
+                        <div class="small">結算 / 核銷</div>
                     </div>
                 </div>
             </div>
@@ -38,146 +43,162 @@
 </section>
 
 <!-- 1. 期末 Demo 專用控制台 & 現場報到核銷 -->
-<div class="card border-0 shadow-sm mb-4">
+<section id="slotConsoleSection" class="card border-0 shadow-sm mb-4" aria-labelledby="slotConsoleHeading">
     <div class="card-header bg-white border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h2 class="h5 fw-bold mb-0">🎛️ 場次狀態機控制台與現場報到核銷</h2>
+            <h2 id="slotConsoleHeading" class="h5 fw-bold mb-0">場次狀態機控制台與現場報到核銷</h2>
             <small class="text-muted">
-                Demo 一鍵操作：<strong>開放登記 → 限時競賽 → 立即結算</strong>（第 1 名正取、第 2–3 名候補、其餘參賽者 +100 信用幣），結算後可執行<strong>準時報到（+150 幣）</strong>或<strong>放鳥遞補</strong>。
+                流程操作：<strong>開放登記 → 限時競賽 → 立即結算</strong>（第 1 名正取、第 2–3 名候補、其餘參賽者 +100 信用幣），結算後可執行<strong>準時報到（+150 幣）</strong>或<strong>放鳥遞補（-20 分並停權 7 天）</strong>。
             </small>
         </div>
-        <span class="badge bg-dark px-3 py-2">共 @Model.TotalSlots 個時段</span>
+        <span class="badge bg-dark px-3 py-2 nk-tabular">共 @Model.TotalSlots 個時段</span>
     </div>
-    <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0 small">
-            <thead class="table-light">
-                <tr>
-                    <th class="ps-3">場地與借用時段</th>
-                    <th>目前狀態</th>
-                    <th class="text-center">登記／參賽</th>
-                    <th>正取／候補資訊</th>
-                    <th class="pe-3 text-end" style="min-width: 310px;">Demo 狀態切換 & 報到核銷</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var slot in Model.Slots)
-                {
+
+    @if (!Model.Slots.Any())
+    {
+        <div class="card-body">
+            <div class="nk-empty-state">
+                <p class="fw-semibold mb-1">目前尚無任何場地時段</p>
+                <p class="small text-muted mb-0">請透過下方「新增場地開放時段」表單建立第一個開放時段。</p>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="nk-table-scroll-hint">← 可左右滑動檢視全部時段資訊與操作按鈕 →</div>
+        <div class="table-responsive" aria-label="場次狀態機與核銷操作表格">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
                     <tr>
-                        <td class="ps-3">
-                            <div class="fw-bold">@slot.VenueName</div>
-                            <div class="text-muted" style="font-size: 0.8rem;">
-                                <span class="badge bg-primary-subtle text-primary-emphasis me-1">@slot.Campus.ToDisplayName()</span>
-                                @slot.StartTime.ToString("yyyy/MM/dd HH:mm") – @slot.EndTime.ToString("HH:mm")
-                            </div>
-                        </td>
-                        <td>
-                            <span class="badge @slot.Status.ToBadgeClass() px-2 py-1">@slot.Status.ToDisplayName()</span>
-                        </td>
-                        <td class="text-center">
-                            <div class="fw-semibold">@slot.RegistrationCount 登記 / @slot.ParticipantCount 參賽</div>
-                            <a class="small text-decoration-none" asp-controller="Game" asp-action="Leaderboard" asp-route-slotId="@slot.SlotId">
-                                查看排行榜 →
-                            </a>
-                        </td>
-                        <td>
-                            @if (slot.WinnerUserId.HasValue)
-                            {
-                                <div class="fw-bold text-success">
-                                    正取：@slot.WinnerDisplayName
-                                    <span class="text-muted fw-normal">(@slot.WinnerStudentId・@slot.WinnerBestScore 分)</span>
+                        <th class="ps-3 text-nowrap">場地與借用時段</th>
+                        <th class="text-nowrap">目前狀態</th>
+                        <th class="text-center text-nowrap">登記／參賽</th>
+                        <th class="text-nowrap">正取／候補資訊</th>
+                        <th class="pe-3 text-end text-nowrap" style="min-width: 300px;">狀態切換與報到核銷</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var slot in Model.Slots)
+                    {
+                        <tr>
+                            <td class="ps-3">
+                                <div class="fw-bold">@slot.VenueName</div>
+                                <div class="text-muted nk-tabular" style="font-size: 0.8rem;">
+                                    <span class="badge bg-primary-subtle text-primary-emphasis me-1">@slot.Campus.ToDisplayName()</span>
+                                    @slot.StartTime.ToString("yyyy/MM/dd HH:mm") – @slot.EndTime.ToString("HH:mm")
                                 </div>
-                                @if (slot.WaitlistCount > 0)
+                            </td>
+                            <td class="text-nowrap">
+                                <span class="badge @slot.Status.ToBadgeClass() px-2 py-1">@slot.Status.ToDisplayName()</span>
+                            </td>
+                            <td class="text-center text-nowrap">
+                                <div class="fw-semibold nk-tabular">@slot.RegistrationCount 登記 / @slot.ParticipantCount 參賽</div>
+                                <a class="small text-decoration-none fw-semibold" asp-controller="Game" asp-action="Leaderboard" asp-route-slotId="@slot.SlotId">
+                                    查看排行榜 →
+                                </a>
+                            </td>
+                            <td>
+                                @if (slot.WinnerUserId.HasValue)
                                 {
-                                    <div class="text-muted" style="font-size: 0.8rem;">
-                                        候補 @slot.WaitlistCount 人（下一順位：@slot.NextWaitlistDisplayName）
+                                    <div class="fw-bold text-success">
+                                        正取：@slot.WinnerDisplayName
+                                        <span class="text-muted fw-normal nk-tabular">(@slot.WinnerStudentId・@slot.WinnerBestScore 分)</span>
                                     </div>
+                                    @if (slot.WaitlistCount > 0)
+                                    {
+                                        <div class="text-muted nk-tabular" style="font-size: 0.8rem;">
+                                            候補 @slot.WaitlistCount 人（下一順位：@slot.NextWaitlistDisplayName）
+                                        </div>
+                                    }
+                                    @if (slot.CompensatedCount > 0)
+                                    {
+                                        <div class="text-warning-emphasis nk-tabular" style="font-size: 0.8rem;">
+                                            已發放陪跑補償：@slot.CompensatedCount 人（+100 幣）
+                                        </div>
+                                    }
                                 }
-                                @if (slot.CompensatedCount > 0)
+                                else if (slot.Status == SlotStatus.Settled || slot.Status == SlotStatus.NoShow)
                                 {
-                                    <div class="text-warning-emphasis" style="font-size: 0.8rem;">
-                                        已發放陪跑補償：@slot.CompensatedCount 人（+100 幣）
-                                    </div>
-                                }
-                            }
-                            else if (slot.Status == SlotStatus.Settled || slot.Status == SlotStatus.NoShow)
-                            {
-                                <span class="text-muted">無有效正取／候補者</span>
-                            }
-                            else
-                            {
-                                <span class="text-muted">尚未結算</span>
-                            }
-                        </td>
-                        <td class="pe-3 text-end">
-                            <div class="d-inline-flex flex-wrap justify-content-end gap-1">
-                                @if (slot.Status == SlotStatus.RegistrationOpen)
-                                {
-                                    <form asp-action="DemoTransition" method="post" class="m-0">
-                                        <input type="hidden" name="slotId" value="@slot.SlotId" />
-                                        <input type="hidden" name="targetStatus" value="@SlotStatus.CompetitionActive" />
-                                        <button type="submit" class="btn btn-sm btn-danger fw-semibold">
-                                            ▶ 進入限時競賽
-                                        </button>
-                                    </form>
-                                }
-                                else if (slot.Status == SlotStatus.CompetitionActive)
-                                {
-                                    <form asp-action="SettleSlot" method="post" class="m-0">
-                                        <input type="hidden" name="slotId" value="@slot.SlotId" />
-                                        <button type="submit" class="btn btn-sm btn-primary fw-semibold">
-                                            ⚡ 立即結算
-                                        </button>
-                                    </form>
-                                    <form asp-action="DemoTransition" method="post" class="m-0">
-                                        <input type="hidden" name="slotId" value="@slot.SlotId" />
-                                        <input type="hidden" name="targetStatus" value="@SlotStatus.RegistrationOpen" />
-                                        <button type="submit" class="btn btn-sm btn-outline-secondary">
-                                            ↩ 退回登記
-                                        </button>
-                                    </form>
-                                }
-                                else if ((slot.Status == SlotStatus.Settled || slot.Status == SlotStatus.NoShow) && slot.WinnerUserId.HasValue)
-                                {
-                                    <form asp-action="CheckIn" method="post" class="m-0">
-                                        <input type="hidden" name="slotId" value="@slot.SlotId" />
-                                        <button type="submit" class="btn btn-sm btn-success fw-semibold">
-                                            ✅ 準時報到 (+150幣)
-                                        </button>
-                                    </form>
-                                    <form asp-action="MarkNoShow" method="post" class="m-0">
-                                        <input type="hidden" name="slotId" value="@slot.SlotId" />
-                                        <button type="submit" class="btn btn-sm btn-outline-danger fw-semibold">
-                                            ❌ 放鳥未到 (遞補)
-                                        </button>
-                                    </form>
-                                }
-                                else if (slot.Status == SlotStatus.CheckedIn)
-                                {
-                                    <span class="badge bg-info text-dark px-2 py-2">已完成報到核銷</span>
+                                    <span class="text-muted">無有效正取／候補者</span>
                                 }
                                 else
                                 {
-                                    <span class="badge bg-secondary px-2 py-2">流程已結束</span>
+                                    <span class="text-muted">尚未結算</span>
                                 }
-                            </div>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-</div>
+                            </td>
+                            <td class="pe-3 text-end">
+                                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                    @if (slot.Status == SlotStatus.RegistrationOpen)
+                                    {
+                                        <form asp-action="DemoTransition" method="post" class="m-0">
+                                            <input type="hidden" name="slotId" value="@slot.SlotId" />
+                                            <input type="hidden" name="targetStatus" value="@SlotStatus.CompetitionActive" />
+                                            <button type="submit" class="btn btn-sm btn-danger fw-semibold text-nowrap">
+                                                ▶ 進入限時競賽
+                                            </button>
+                                        </form>
+                                    }
+                                    else if (slot.Status == SlotStatus.CompetitionActive)
+                                    {
+                                        <form asp-action="SettleSlot" method="post" class="m-0">
+                                            <input type="hidden" name="slotId" value="@slot.SlotId" />
+                                            <button type="submit" class="btn btn-sm btn-primary fw-semibold text-nowrap">
+                                                ⚡ 立即結算
+                                            </button>
+                                        </form>
+                                        <form asp-action="DemoTransition" method="post" class="m-0">
+                                            <input type="hidden" name="slotId" value="@slot.SlotId" />
+                                            <input type="hidden" name="targetStatus" value="@SlotStatus.RegistrationOpen" />
+                                            <button type="submit" class="btn btn-sm btn-outline-secondary text-nowrap">
+                                                ↩ 退回登記
+                                            </button>
+                                        </form>
+                                    }
+                                    else if ((slot.Status == SlotStatus.Settled || slot.Status == SlotStatus.NoShow) && slot.WinnerUserId.HasValue)
+                                    {
+                                        <form asp-action="CheckIn" method="post" class="m-0">
+                                            <input type="hidden" name="slotId" value="@slot.SlotId" />
+                                            <button type="submit" class="btn btn-sm btn-success fw-semibold text-nowrap">
+                                                ✅ 準時報到 (+150幣)
+                                            </button>
+                                        </form>
+                                        <form asp-action="MarkNoShow" method="post" class="m-0">
+                                            <input type="hidden" name="slotId" value="@slot.SlotId" />
+                                            <button type="submit" class="btn btn-sm nk-btn-penalty fw-semibold text-nowrap"
+                                                    title="懲罰操作：扣除 20 信用分、停權 7 天並自動遞補下一順位候補">
+                                                ❌ 放鳥未到 (懲罰遞補)
+                                            </button>
+                                        </form>
+                                    }
+                                    else if (slot.Status == SlotStatus.CheckedIn)
+                                    {
+                                        <span class="badge bg-info text-dark px-2 py-2">已完成報到核銷</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary px-2 py-2">流程已結束</span>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
 
 <!-- 2. 新增高科大場地 & 新增開放時段 -->
-<div class="row g-4 mb-4">
+<section id="createFormsSection" class="row g-4 mb-4" aria-label="場地與時段新增表單">
     <div class="col-lg-6">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-header bg-white border-bottom py-3">
-                <h2 class="h6 fw-bold mb-0">🏫 新增高科大校園場地</h2>
+                <h2 class="h6 fw-bold mb-0">新增高科大校園場地</h2>
+                <small class="text-muted">建立後即可於右側表單配置開放租借時段</small>
             </div>
             <div class="card-body">
                 <form asp-action="CreateVenue" method="post" class="row g-3">
-                    <div class="col-md-6">
+                    <div class="col-sm-6">
                         <label asp-for="NewVenue.Campus" class="form-label small fw-semibold"></label>
                         <select asp-for="NewVenue.Campus" class="form-select form-select-sm">
                             @foreach (var campus in Enum.GetValues<Campus>())
@@ -186,7 +207,7 @@
                             }
                         </select>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-sm-6">
                         <label asp-for="NewVenue.Category" class="form-label small fw-semibold"></label>
                         <select asp-for="NewVenue.Category" class="form-select form-select-sm">
                             @foreach (var cat in Enum.GetValues<VenueCategory>())
@@ -195,13 +216,13 @@
                             }
                         </select>
                     </div>
-                    <div class="col-md-8">
+                    <div class="col-sm-8">
                         <label asp-for="NewVenue.Name" class="form-label small fw-semibold"></label>
                         <input asp-for="NewVenue.Name" class="form-control form-control-sm" placeholder="例：建工桌球室 1 號桌" required />
                     </div>
-                    <div class="col-md-4">
+                    <div class="col-sm-4">
                         <label asp-for="NewVenue.Capacity" class="form-label small fw-semibold"></label>
-                        <input asp-for="NewVenue.Capacity" type="number" min="1" max="1000" class="form-control form-control-sm" required />
+                        <input asp-for="NewVenue.Capacity" type="number" min="1" max="1000" class="form-control form-control-sm nk-tabular" required />
                     </div>
                     <div class="col-12">
                         <label asp-for="NewVenue.Location" class="form-label small fw-semibold"></label>
@@ -222,7 +243,8 @@
     <div class="col-lg-6">
         <div class="card border-0 shadow-sm h-100">
             <div class="card-header bg-white border-bottom py-3">
-                <h2 class="h6 fw-bold mb-0">📅 新增場地開放時段</h2>
+                <h2 class="h6 fw-bold mb-0">新增場地開放時段</h2>
+                <small class="text-muted">可選擇先開放登記，或於 Demo 時直接開啟限時競賽期</small>
             </div>
             <div class="card-body">
                 <form asp-action="CreateSlot" method="post" class="row g-3">
@@ -235,19 +257,19 @@
                             }
                         </select>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-sm-6">
                         <label asp-for="NewSlot.Date" class="form-label small fw-semibold"></label>
-                        <input asp-for="NewSlot.Date" type="date" class="form-control form-control-sm" required />
+                        <input asp-for="NewSlot.Date" type="date" class="form-control form-control-sm nk-tabular" required />
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-6 col-sm-3">
                         <label asp-for="NewSlot.StartHour" class="form-label small fw-semibold"></label>
-                        <input asp-for="NewSlot.StartHour" type="number" min="6" max="22" class="form-control form-control-sm" required />
+                        <input asp-for="NewSlot.StartHour" type="number" min="6" max="22" class="form-control form-control-sm nk-tabular" required />
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-6 col-sm-3">
                         <label asp-for="NewSlot.DurationHours" class="form-label small fw-semibold"></label>
-                        <input asp-for="NewSlot.DurationHours" type="number" min="1" max="6" class="form-control form-control-sm" required />
+                        <input asp-for="NewSlot.DurationHours" type="number" min="1" max="6" class="form-control form-control-sm nk-tabular" required />
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-sm-6">
                         <label asp-for="NewSlot.MaxAttemptsPerUser" class="form-label small fw-semibold"></label>
                         <select asp-for="NewSlot.MaxAttemptsPerUser" class="form-select form-select-sm">
                             <option value="1">1 局</option>
@@ -255,11 +277,11 @@
                             <option value="3" selected>3 局（預設）</option>
                         </select>
                     </div>
-                    <div class="col-md-6">
+                    <div class="col-sm-6">
                         <label asp-for="NewSlot.InitialStatus" class="form-label small fw-semibold"></label>
                         <select asp-for="NewSlot.InitialStatus" class="form-select form-select-sm">
                             <option value="@SlotStatus.RegistrationOpen">開放登記期（預設）</option>
-                            <option value="@SlotStatus.CompetitionActive">直接進入限時競賽期（Demo用）</option>
+                            <option value="@SlotStatus.CompetitionActive">直接進入限時競賽期（Demo 用）</option>
                         </select>
                     </div>
                     <div class="col-12">
@@ -269,29 +291,30 @@
             </div>
         </div>
     </div>
-</div>
+</section>
 
 <!-- 3. 學生信用幣與信用積分即時監控表 -->
-<div class="card border-0 shadow-sm">
-    <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+<section id="studentCreditSection" class="card border-0 shadow-sm" aria-labelledby="studentCreditHeading">
+    <div class="card-header bg-white border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h2 class="h6 fw-bold mb-0">🎓 學生信用幣、信用積分與停權狀態即時監控</h2>
-            <small class="text-muted">結算陪跑補償（+100 幣）、準時報到獎勵（+150 幣 / +5 分）與放鳥懲罰（-20 分 / 停權 7 天）皆即時呈現於此</small>
+            <h2 id="studentCreditHeading" class="h6 fw-bold mb-0">學生信用幣、信用積分與停權狀態即時監控</h2>
+            <small class="text-muted">結算陪跑補償（+100 幣）、準時報到獎勵（+150 幣／+5 分）與放鳥懲罰（-20 分／停權 7 天）皆即時呈現</small>
         </div>
         @if (Model.SuspendedStudentCount > 0)
         {
-            <span class="badge bg-danger">停權中：@Model.SuspendedStudentCount 人</span>
+            <span class="badge bg-danger nk-tabular">停權中：@Model.SuspendedStudentCount 人</span>
         }
     </div>
-    <div class="table-responsive">
+    <div class="nk-table-scroll-hint">← 可左右滑動檢視學生信用與停權狀態 →</div>
+    <div class="table-responsive" aria-label="學生信用幣與信用積分監控表">
         <table class="table table-hover align-middle mb-0 small">
             <thead class="table-light">
                 <tr>
-                    <th class="ps-3">學號</th>
-                    <th>姓名</th>
-                    <th class="text-end">信用幣 (CampusCoins)</th>
-                    <th class="text-end">信用積分 (CreditScore)</th>
-                    <th class="pe-3">資格狀態</th>
+                    <th class="ps-3 text-nowrap">學號</th>
+                    <th class="text-nowrap">姓名</th>
+                    <th class="text-end text-nowrap">信用幣 (CampusCoins)</th>
+                    <th class="text-end text-nowrap">信用積分 (CreditScore)</th>
+                    <th class="pe-3 text-nowrap">資格狀態</th>
                 </tr>
             </thead>
             <tbody>
@@ -299,16 +322,16 @@
                 {
                     var isSuspended = student.SuspendedUntil.HasValue && student.SuspendedUntil.Value > DateTime.Now;
                     <tr class="@(isSuspended ? "table-danger" : "")">
-                        <td class="ps-3"><code>@student.StudentId</code></td>
-                        <td class="fw-semibold">@student.DisplayName</td>
-                        <td class="text-end fw-bold text-warning-emphasis">@student.CampusCoins 幣</td>
-                        <td class="text-end fw-bold @(student.CreditScore < 85 ? "text-danger" : "text-success")">
+                        <td class="ps-3 nk-tabular"><code>@student.StudentId</code></td>
+                        <td class="fw-semibold text-nowrap">@student.DisplayName</td>
+                        <td class="text-end fw-bold text-warning-emphasis nk-tabular text-nowrap">@student.CampusCoins 幣</td>
+                        <td class="text-end fw-bold nk-tabular text-nowrap @(student.CreditScore < 85 ? "text-danger" : "text-success")">
                             @student.CreditScore 分
                         </td>
-                        <td class="pe-3">
+                        <td class="pe-3 text-nowrap">
                             @if (isSuspended)
                             {
-                                <span class="badge bg-danger">停權至 @student.SuspendedUntil!.Value.ToString("yyyy/MM/dd HH:mm")</span>
+                                <span class="badge bg-danger nk-tabular">停權至 @student.SuspendedUntil!.Value.ToString("yyyy/MM/dd HH:mm")</span>
                             }
                             else
                             {
@@ -320,4 +343,4 @@
             </tbody>
         </table>
     </div>
-</div>
+</section>

@@ -1,45 +1,59 @@
-﻿<!DOCTYPE html>
+﻿@{
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString();
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString();
+}
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - 高科大校園場地「金魚すくい」租借系統</title>
     <script type="importmap"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" />
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/design-tokens.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/WebApp.styles.css" asp-append-version="true" />
 </head>
 <body class="bg-light">
+    <a class="nk-skip-link" href="#main-content">跳至主要內容</a>
+
     <header>
-        <nav class="navbar navbar-expand-xl navbar-dark nkust-navbar shadow-sm mb-4">
+        <nav class="navbar navbar-expand-xl navbar-dark nkust-navbar shadow-sm mb-4" aria-label="主導覽列">
             <div class="container">
                 <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-nowrap" asp-controller="Home" asp-action="Index">
                     <span class="brand-badge">金魚すくい</span>
                     <span>高科大場地租借</span>
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
-                        aria-controls="mainNavbar" aria-expanded="false" aria-label="切換導覽列">
+                        aria-controls="mainNavbar" aria-expanded="false" aria-label="展開或收合導覽列">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="mainNavbar">
-                    <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-xl-1">
+                    <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-xl-1 mt-2 mt-xl-0">
                         <li class="nav-item">
-                            <a class="nav-link text-nowrap @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active fw-semibold" : "")"
+                            <a class="nav-link text-nowrap @(currentController == "Home" && currentAction == "Index" ? "active fw-semibold" : "")"
+                               aria-current="@(currentController == "Home" && currentAction == "Index" ? "page" : null)"
                                asp-controller="Home" asp-action="Index">首頁總覽</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-nowrap @(ViewContext.RouteData.Values["controller"]?.ToString() == "Venues" ? "active fw-semibold" : "")"
+                            <a class="nav-link text-nowrap @(currentController == "Venues" || currentController == "Game" ? "active fw-semibold" : "")"
+                               aria-current="@(currentController == "Venues" || currentController == "Game" ? "page" : null)"
                                asp-controller="Venues" asp-action="Index">場地與登記</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-nowrap @(ViewContext.RouteData.Values["controller"]?.ToString() == "Shop" ? "active fw-semibold" : "")"
+                            <a class="nav-link text-nowrap @(currentController == "Shop" ? "active fw-semibold" : "")"
+                               aria-current="@(currentController == "Shop" ? "page" : null)"
                                asp-controller="Shop" asp-action="Index">裝備整備室</a>
                         </li>
                         @if (User.IsInRole(nameof(UserRole.Admin)))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-nowrap text-warning fw-semibold @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "active" : "")"
-                                   asp-controller="Admin" asp-action="Index">🛠️ 管理後台</a>
+                                <a class="nav-link text-nowrap text-warning fw-semibold @(currentController == "Admin" ? "active" : "")"
+                                   aria-current="@(currentController == "Admin" ? "page" : null)"
+                                   asp-controller="Admin" asp-action="Index">管理後台</a>
                             </li>
                         }
                     </ul>
@@ -53,28 +67,33 @@
     <div class="container pb-5">
         @if (TempData["SuccessMessage"] is string successMsg)
         {
-            <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
-                @successMsg
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="關閉"></button>
+            <div class="alert alert-success alert-dismissible fade show shadow-sm nk-alert" role="status" aria-live="polite">
+                <span class="nk-alert-icon" aria-hidden="true">✓</span>
+                <div class="flex-grow-1">@successMsg</div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="關閉成功提示"></button>
             </div>
         }
         @if (TempData["ErrorMessage"] is string errorMsg)
         {
-            <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
-                @errorMsg
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="關閉"></button>
+            <div class="alert alert-danger alert-dismissible fade show shadow-sm nk-alert" role="alert" aria-live="assertive">
+                <span class="nk-alert-icon" aria-hidden="true">!</span>
+                <div class="flex-grow-1">@errorMsg</div>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="關閉錯誤提示"></button>
             </div>
         }
 
-        <main role="main">
+        <main id="main-content" role="main" tabindex="-1">
             @RenderBody()
         </main>
     </div>
 
     <footer class="border-top bg-white py-3 text-muted mt-auto">
-        <div class="container d-flex flex-wrap justify-content-between align-items-center small">
-            <span>&copy; 2026 國立高雄科技大學（NKUST）校園場地「金魚すくい」防秒殺租借系統 — 軟體工程專題</span>
-            <span>五大校區：建工・燕巢・第一・楠梓・旗津</span>
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+            <span>&copy; 2026 國立高雄科技大學（NKUST）校園場地「金魚すくい」防秒殺租借系統</span>
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <span>五大校區：建工・燕巢・第一・楠梓・旗津</span>
+                <a class="text-decoration-none fw-semibold" asp-controller="Home" asp-action="Privacy">隱私與資料說明</a>
+            </div>
         </div>
     </footer>
 

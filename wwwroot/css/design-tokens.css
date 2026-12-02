@@ -1,0 +1,289 @@
+/* ==========================================================================
+   NKUST 高科大校園場地「金魚すくい」防秒殺租借系統
+   Three-Tier Semantic Design Token System + Bootstrap 5 Bridge
+   Visual Direction: 高科大深藍 × 夏日祭典金魚橘 × Washi 宣紙暖白底
+   ========================================================================== */
+
+:root {
+    /* ======================================================================
+       TIER 1: PRIMITIVE TOKENS (--nk-p-*)
+       Raw palette ramps, typography, spacing, radii, shadows, motion.
+       禁止在元件 CSS 中直接使用裸 hex；一律透過 Tier 2/3 Token 取用。
+       ====================================================================== */
+
+    /* NKUST Deep Indigo-Navy */
+    --nk-p-navy-50: #eef3f9;
+    --nk-p-navy-100: #dce7f3;
+    --nk-p-navy-200: #b8cfe7;
+    --nk-p-navy-500: #1d5b93;
+    --nk-p-navy-600: #14426d;
+    --nk-p-navy-700: #0e3a66;
+    --nk-p-navy-800: #0a2c4f;
+    --nk-p-navy-900: #09223d;
+    --nk-p-navy-950: #07182b;
+
+    /* Festival Goldfish Vermilion (祭典金魚橘紅) */
+    --nk-p-vermilion-50: #fff2ee;
+    --nk-p-vermilion-100: #fde0d7;
+    --nk-p-vermilion-400: #e85d3f;
+    --nk-p-vermilion-500: #d6492d;
+    --nk-p-vermilion-600: #c43b27;
+    --nk-p-vermilion-700: #a6301f;
+    --nk-p-vermilion-800: #9a3420;
+    --nk-p-vermilion-900: #6e1d12;
+
+    /* Lantern Gold (祭典燈籠金 / 信用幣) */
+    --nk-p-gold-50: #fff9eb;
+    --nk-p-gold-100: #fef0c7;
+    --nk-p-gold-300: #ffd166;
+    --nk-p-gold-400: #f4b63d;
+    --nk-p-gold-500: #e09f1f;
+    --nk-p-gold-700: #854d0e;
+    --nk-p-gold-900: #4a2a05;
+
+    /* Festival Pine Green (開放登記 / 正取) */
+    --nk-p-pine-50: #eef9f4;
+    --nk-p-pine-100: #e4f4ed;
+    --nk-p-pine-500: #1d8360;
+    --nk-p-pine-600: #156b4e;
+    --nk-p-pine-700: #11573f;
+
+    /* Pond Aqua (池水青 / 報到核銷 / 候補) */
+    --nk-p-aqua-100: #e3f6fa;
+    --nk-p-aqua-300: #7ce7ff;
+    --nk-p-aqua-400: #56c4d8;
+    --nk-p-aqua-500: #3baac0;
+    --nk-p-aqua-800: #0e5a6d;
+
+    /* Washi Warm Paper Neutrals (宣紙暖白與墨色階層) */
+    --nk-p-washi-0: #ffffff;
+    --nk-p-washi-50: #faf6f0;
+    --nk-p-washi-100: #f3ece2;
+    --nk-p-washi-150: #efe9e0;
+    --nk-p-washi-200: #e5ddd0;
+    --nk-p-washi-300: #d4c9b8;
+    --nk-p-ink-500: #546070;
+    --nk-p-ink-700: #364354;
+    --nk-p-ink-900: #141e2b;
+
+    /* Typography Primitives */
+    --nk-p-font-sans: "Plus Jakarta Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, -apple-system, sans-serif;
+    --nk-p-font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    /* Spacing Rhythm (4px base) */
+    --nk-p-space-1: 0.25rem;
+    --nk-p-space-2: 0.5rem;
+    --nk-p-space-3: 0.75rem;
+    --nk-p-space-4: 1rem;
+    --nk-p-space-5: 1.25rem;
+    --nk-p-space-6: 1.5rem;
+    --nk-p-space-8: 2rem;
+
+    /* Border Radii */
+    --nk-p-radius-sm: 0.5rem;
+    --nk-p-radius-md: 0.75rem;
+    --nk-p-radius-lg: 1rem;
+    --nk-p-radius-xl: 1.25rem;
+    --nk-p-radius-pill: 9999px;
+
+    /* Motion Curves & Durations */
+    --nk-p-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --nk-p-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    --nk-p-duration-fast: 150ms;
+    --nk-p-duration-base: 220ms;
+    --nk-p-duration-slow: 360ms;
+
+    /* ======================================================================
+       TIER 2: SEMANTIC TOKENS (--nk-*)
+       Intent-driven surface, ink, brand, status, border, elevation & motion.
+       ====================================================================== */
+
+    /* Surfaces */
+    --nk-bg-canvas: var(--nk-p-washi-50);
+    --nk-bg-surface: var(--nk-p-washi-0);
+    --nk-bg-surface-sunken: var(--nk-p-washi-100);
+    --nk-bg-surface-subtle: var(--nk-p-washi-150);
+    --nk-bg-surface-hover: #fffdfb;
+    --nk-bg-glass-dark: rgba(7, 24, 43, 0.68);
+    --nk-bg-glass-dark-hover: rgba(7, 24, 43, 0.78);
+
+    /* Text / Ink */
+    --nk-ink-primary: var(--nk-p-ink-900);
+    --nk-ink-secondary: var(--nk-p-ink-700);
+    --nk-ink-muted: var(--nk-p-ink-500);
+    --nk-ink-inverse: #ffffff;
+    --nk-ink-inverse-muted: rgba(248, 250, 252, 0.92);
+    --nk-ink-inverse-subtle: rgba(232, 240, 248, 0.86);
+
+    /* Brand & Action Intents */
+    --nk-brand-primary: var(--nk-p-navy-700);
+    --nk-brand-primary-hover: var(--nk-p-navy-800);
+    --nk-brand-primary-subtle: #e8f0f8;
+    --nk-brand-festival: var(--nk-p-vermilion-600);
+    --nk-brand-festival-hover: var(--nk-p-vermilion-700);
+    --nk-brand-festival-subtle: var(--nk-p-vermilion-50);
+    --nk-brand-gold: var(--nk-p-gold-400);
+    --nk-brand-gold-hover: var(--nk-p-gold-500);
+    --nk-brand-gold-bright: var(--nk-p-gold-300);
+    --nk-brand-gold-emphasis: var(--nk-p-gold-700);
+
+    /* Stage & Status Semantics */
+    --nk-status-open-bg: var(--nk-p-pine-600);
+    --nk-status-open-fg: var(--nk-ink-inverse);
+    --nk-status-open-subtle: var(--nk-p-pine-100);
+    --nk-status-open-emphasis: var(--nk-p-pine-700);
+
+    --nk-status-live-bg: var(--nk-p-vermilion-600);
+    --nk-status-live-fg: var(--nk-ink-inverse);
+
+    --nk-status-settled-bg: var(--nk-p-navy-700);
+    --nk-status-settled-fg: var(--nk-ink-inverse);
+
+    --nk-status-checkedin-bg: var(--nk-p-aqua-400);
+    --nk-status-checkedin-fg: var(--nk-ink-primary);
+    --nk-status-checkedin-bright: var(--nk-p-aqua-300);
+
+    --nk-status-closed-bg: var(--nk-p-ink-500);
+    --nk-status-closed-fg: var(--nk-ink-inverse);
+
+    /* Borders & Focus Ring */
+    --nk-border-subtle: var(--nk-p-washi-200);
+    --nk-border-strong: var(--nk-p-washi-300);
+    --nk-border-glass: rgba(255, 248, 238, 0.24);
+    --nk-border-glass-hover: rgba(255, 209, 102, 0.52);
+    --nk-focus-ring: rgba(14, 58, 102, 0.28);
+    --nk-focus-ring-inverse: rgba(255, 209, 102, 0.65);
+
+    /* Radii & Shadows (Warm Paper Ambient Elevation) */
+    --nk-radius-sm: var(--nk-p-radius-sm);
+    --nk-radius-md: var(--nk-p-radius-md);
+    --nk-radius-lg: var(--nk-p-radius-lg);
+    --nk-radius-xl: var(--nk-p-radius-xl);
+    --nk-radius-pill: var(--nk-p-radius-pill);
+
+    --nk-shadow-xs: 0 1px 2px rgba(20, 30, 43, 0.05);
+    --nk-shadow-sm: 0 2px 6px -1px rgba(20, 30, 43, 0.06), 0 1px 3px -1px rgba(20, 30, 43, 0.04);
+    --nk-shadow-md: 0 10px 24px -6px rgba(14, 58, 102, 0.11), 0 4px 10px -4px rgba(20, 30, 43, 0.06);
+    --nk-shadow-lg: 0 18px 36px -10px rgba(9, 34, 61, 0.18), 0 6px 14px -6px rgba(20, 30, 43, 0.08);
+    --nk-shadow-hero: 0 18px 38px -14px rgba(9, 34, 61, 0.34), 0 6px 16px -8px rgba(154, 52, 32, 0.18);
+
+    /* Motion */
+    --nk-ease-out: var(--nk-p-ease-out);
+    --nk-ease-standard: var(--nk-p-ease-standard);
+    --nk-duration-fast: var(--nk-p-duration-fast);
+    --nk-duration-base: var(--nk-p-duration-base);
+    --nk-duration-slow: var(--nk-p-duration-slow);
+
+    /* ======================================================================
+       TIER 3: COMPONENT TOKENS (--nk-comp-*)
+       ====================================================================== */
+
+    /* Navbar & Festival Currency Badges */
+    --nk-comp-navbar-bg: linear-gradient(135deg, var(--nk-p-navy-900) 0%, var(--nk-p-navy-700) 64%, var(--nk-p-navy-600) 100%);
+    --nk-comp-navbar-border: rgba(255, 248, 238, 0.14);
+    --nk-comp-coin-bg: var(--nk-brand-gold);
+    --nk-comp-coin-fg: var(--nk-ink-primary);
+    --nk-comp-coin-border: rgba(255, 249, 235, 0.55);
+    --nk-comp-credit-bg: var(--nk-p-washi-50);
+    --nk-comp-credit-fg: var(--nk-ink-primary);
+    --nk-comp-credit-border: rgba(255, 255, 255, 0.45);
+
+    /* Hero / Shop / Admin Banners
+       深藍至祭典金魚橘紅的收斂過渡，最暖端 #9A3420 搭配深色毛玻璃確保全區 WCAG AA/AAA */
+    --nk-comp-hero-bg:
+        radial-gradient(110% 130% at 96% 12%, rgba(232, 93, 63, 0.34) 0%, rgba(154, 52, 32, 0.12) 42%, transparent 70%),
+        linear-gradient(132deg, var(--nk-p-navy-950) 0%, var(--nk-p-navy-900) 28%, var(--nk-p-navy-600) 64%, var(--nk-p-vermilion-800) 100%);
+    --nk-comp-shop-bg:
+        radial-gradient(95% 120% at 94% 18%, rgba(244, 182, 61, 0.24) 0%, transparent 60%),
+        linear-gradient(132deg, var(--nk-p-navy-950) 0%, var(--nk-p-navy-700) 58%, var(--nk-p-vermilion-800) 100%);
+    --nk-comp-admin-bg:
+        radial-gradient(90% 120% at 95% 15%, rgba(86, 196, 216, 0.22) 0%, transparent 62%),
+        linear-gradient(132deg, var(--nk-p-navy-950) 0%, var(--nk-p-navy-800) 55%, var(--nk-p-navy-600) 100%);
+
+    /* Cards & Interactive Micro-Interactions */
+    --nk-comp-card-bg: var(--nk-bg-surface);
+    --nk-comp-card-ring: 0 0 0 1px var(--nk-border-subtle);
+    --nk-comp-card-ring-hover: 0 0 0 1px rgba(14, 58, 102, 0.22);
+    --nk-comp-card-sheen: linear-gradient(90deg, transparent 0%, rgba(244, 182, 61, 0.65) 35%, rgba(196, 59, 39, 0.55) 65%, transparent 100%);
+    --nk-comp-card-lift: -4px;
+
+    /* Game Pond & Overlays */
+    --nk-comp-pond-bg: #072b44;
+    --nk-comp-overlay-bg: rgba(7, 24, 43, 0.76);
+    --nk-comp-perk-bg: linear-gradient(160deg, #1b3350 0%, #0f1f34 100%);
+    --nk-comp-perk-gold-bg: linear-gradient(160deg, #4b3112 0%, #261606 100%);
+
+    /* ======================================================================
+       BOOTSTRAP 5 THEME BRIDGE (--bs-*)
+       覆寫 Bootstrap 5 核心變數，確保既有的 8+ 個 .cshtml 零破壞自動升級。
+       ====================================================================== */
+
+    --bs-font-sans-serif: var(--nk-p-font-sans);
+    --bs-font-monospace: var(--nk-p-font-mono);
+
+    --bs-body-bg: var(--nk-bg-canvas);
+    --bs-body-bg-rgb: 250, 246, 240;
+    --bs-body-color: var(--nk-ink-primary);
+    --bs-body-color-rgb: 20, 30, 43;
+
+    --bs-secondary-color: var(--nk-ink-muted);
+    --bs-secondary-color-rgb: 84, 96, 112;
+    --bs-tertiary-bg: var(--nk-bg-surface-sunken);
+    --bs-tertiary-bg-rgb: 243, 236, 226;
+
+    --bs-light: var(--nk-bg-canvas);
+    --bs-light-rgb: 250, 246, 240;
+    --bs-dark: var(--nk-ink-primary);
+    --bs-dark-rgb: 20, 30, 43;
+
+    --bs-primary: var(--nk-brand-primary);
+    --bs-primary-rgb: 14, 58, 102;
+    --bs-primary-text-emphasis: var(--nk-brand-primary);
+    --bs-primary-bg-subtle: var(--nk-brand-primary-subtle);
+    --bs-primary-border-subtle: #c5d9ed;
+
+    --bs-secondary: var(--nk-status-closed-bg);
+    --bs-secondary-rgb: 84, 96, 112;
+    --bs-secondary-text-emphasis: var(--nk-ink-secondary);
+    --bs-secondary-bg-subtle: var(--nk-bg-surface-subtle);
+    --bs-secondary-border-subtle: var(--nk-border-subtle);
+
+    --bs-success: var(--nk-status-open-bg);
+    --bs-success-rgb: 21, 107, 78;
+    --bs-success-text-emphasis: var(--nk-status-open-emphasis);
+    --bs-success-bg-subtle: var(--nk-status-open-subtle);
+    --bs-success-border-subtle: #badec9;
+
+    --bs-danger: var(--nk-status-live-bg);
+    --bs-danger-rgb: 196, 59, 39;
+    --bs-danger-text-emphasis: #9b2616;
+    --bs-danger-bg-subtle: var(--nk-brand-festival-subtle);
+    --bs-danger-border-subtle: #f4c4b8;
+
+    --bs-warning: var(--nk-brand-gold);
+    --bs-warning-rgb: 244, 182, 61;
+    --bs-warning-text-emphasis: var(--nk-brand-gold-emphasis);
+    --bs-warning-bg-subtle: var(--nk-p-gold-50);
+    --bs-warning-border-subtle: #f2d594;
+
+    --bs-info: var(--nk-status-checkedin-bg);
+    --bs-info-rgb: 86, 196, 216;
+    --bs-info-text-emphasis: var(--nk-p-aqua-800);
+    --bs-info-bg-subtle: var(--nk-p-aqua-100);
+    --bs-info-border-subtle: #b6e3ec;
+
+    --bs-border-color: var(--nk-border-subtle);
+    --bs-border-color-translucent: rgba(20, 30, 43, 0.1);
+    --bs-border-radius: var(--nk-radius-md);
+    --bs-border-radius-sm: var(--nk-radius-sm);
+    --bs-border-radius-lg: var(--nk-radius-lg);
+    --bs-border-radius-xl: var(--nk-radius-xl);
+
+    --bs-link-color: var(--nk-brand-primary);
+    --bs-link-color-rgb: 14, 58, 102;
+    --bs-link-hover-color: var(--nk-brand-festival);
+    --bs-link-hover-color-rgb: 196, 59, 39;
+
+    --bs-focus-ring-width: 0.2rem;
+    --bs-focus-ring-color: var(--nk-focus-ring);
+}

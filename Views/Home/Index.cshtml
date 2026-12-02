@@ -2,20 +2,22 @@
 @{
     ViewData["Title"] = "首頁";
     ViewBag.CurrentUser = Model.CurrentUser;
+    var isAdmin = Model.CurrentUser?.Role == UserRole.Admin;
+    var isSuspended = Model.CurrentUser?.SuspendedUntil is DateTime until && until > DateTime.Now;
 }
 
 <section class="hero-banner rounded-4 p-4 p-md-5 mb-4 text-white shadow-sm">
     <div class="row align-items-center g-4">
         <div class="col-lg-8">
-            <span class="badge bg-warning text-dark mb-2 px-3 py-2 fw-semibold">
+            <span class="badge bg-warning text-dark mb-3 px-3 py-2 fw-semibold">
                 NKUST 防秒殺動態競賽租借機制
             </span>
             <h1 class="display-6 fw-bold mb-3">
                 告別腳本搶位！用《金魚すくい》公平爭取高科大熱門場地
             </h1>
-            <p class="lead opacity-90 mb-4">
-                捨棄傳統拼手速秒殺制度：先登記取得資格，再於限時競賽窗進行撈金魚對決。
-                落選可獲信用幣補償強化局外裝備，準時報到賺獎勵、放鳥則扣信用積分。
+            <p class="lead mb-4">
+                先在開放期登記參賽資格，再於限時競賽窗進行 60 秒撈金魚對決。
+                落選自動領信用幣強化局外裝備，準時報到賺獎勵、放鳥則扣分停權並自動遞補候補。
             </p>
             <div class="d-flex flex-wrap gap-2">
                 <a class="btn btn-warning btn-lg fw-bold text-dark px-4" asp-controller="Venues" asp-action="Index">
@@ -27,34 +29,49 @@
                         登入／切換測試帳號
                     </a>
                 }
+                else if (isAdmin)
+                {
+                    <a class="btn btn-outline-light btn-lg px-4" asp-controller="Admin" asp-action="Index">
+                        進入管理後台與 Demo 控制台
+                    </a>
+                }
+                else
+                {
+                    <a class="btn btn-outline-light btn-lg px-4" asp-controller="Venues" asp-action="Index" asp-route-status="CompetitionActive">
+                        查看限時競賽場次
+                    </a>
+                    <a class="btn btn-outline-light btn-lg px-4" asp-controller="Shop" asp-action="Index">
+                        裝備整備室
+                    </a>
+                }
             </div>
         </div>
         <div class="col-lg-4">
             <div class="row g-2 text-center">
                 <div class="col-6">
-                    <div class="stat-glass rounded-3 p-3">
-                        <div class="fs-2 fw-bold">@Model.TotalVenues</div>
-                        <div class="small opacity-75">五大校區場地</div>
+                    <div class="stat-glass rounded-3 p-3 h-100">
+                        <div class="fs-2 fw-bold nk-tabular">@Model.TotalVenues</div>
+                        <div class="small">五大校區場地</div>
                     </div>
                 </div>
                 <div class="col-6">
-                    <div class="stat-glass rounded-3 p-3">
-                        <div class="fs-2 fw-bold text-warning">@Model.OpenSlotCount</div>
-                        <div class="small opacity-75">開放登記時段</div>
+                    <div class="stat-glass rounded-3 p-3 h-100">
+                        <div class="fs-2 fw-bold text-warning nk-tabular">@Model.OpenSlotCount</div>
+                        <div class="small">開放登記時段</div>
                     </div>
                 </div>
                 <div class="col-6">
-                    <div class="stat-glass rounded-3 p-3">
-                        <div class="fs-2 fw-bold text-info">@Model.ActiveCompetitionCount</div>
-                        <div class="small opacity-75">限時競賽進行中</div>
+                    <div class="stat-glass rounded-3 p-3 h-100">
+                        <div class="fs-2 fw-bold text-info nk-tabular">@Model.ActiveCompetitionCount</div>
+                        <div class="small">限時競賽進行中</div>
                     </div>
                 </div>
                 <div class="col-6">
-                    <div class="stat-glass rounded-3 p-3">
-                        <div class="fs-2 fw-bold">
+                    <div class="stat-glass rounded-3 p-3 h-100">
+                        <div class="fs-2 fw-bold nk-tabular">
                             @(Model.CurrentUser is not null ? Model.MyRegistrationCount : 0)
                         </div>
-                        <div class="small opacity-75">我的已登記時段</div>
+                        <div class="small">我的已登記時段</div>
                     </div>
                 </div>
             </div>
@@ -62,62 +79,115 @@
     </div>
 </section>
 
-<section class="mb-5">
-    <h2 class="h5 fw-bold mb-3">場地租借四階段流程</h2>
+@if (Model.CurrentUser is not null && !isAdmin)
+{
+    <section class="nk-status-strip mb-4" aria-label="個人帳號狀態摘要">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="badge bg-info text-dark">@Model.CurrentUser.Role.ToDisplayName()</span>
+                <span class="fw-bold">@Model.CurrentUser.DisplayName</span>
+                <span class="text-muted small nk-tabular">(@Model.CurrentUser.StudentId)</span>
+                <span class="text-muted d-none d-sm-inline">｜</span>
+                <span class="small">
+                    已登記 <strong class="text-primary nk-tabular">@Model.MyRegistrationCount</strong> 個時段
+                </span>
+                <span class="badge rounded-pill bg-warning text-dark nk-coin-pill">信用幣 @Model.CurrentUser.CampusCoins</span>
+                <span class="badge rounded-pill bg-light text-dark nk-credit-pill">信用分 @Model.CurrentUser.CreditScore</span>
+                @if (isSuspended)
+                {
+                    <span class="badge bg-danger">
+                        停權中（至 @Model.CurrentUser.SuspendedUntil!.Value.ToString("MM/dd HH:mm")）
+                    </span>
+                }
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-sm btn-primary" asp-controller="Venues" asp-action="Index" asp-route-status="RegistrationOpen">
+                    登記開放時段
+                </a>
+                <a class="btn btn-sm btn-danger" asp-controller="Venues" asp-action="Index" asp-route-status="CompetitionActive">
+                    前往限時競賽
+                </a>
+                <a class="btn btn-sm btn-outline-primary" asp-controller="Shop" asp-action="Index">
+                    強化裝備
+                </a>
+            </div>
+        </div>
+    </section>
+}
+
+<section class="mb-5" aria-labelledby="lifecycleHeading">
+    <div class="mb-3">
+        <span class="nk-page-kicker">VenueSlot Lifecycle</span>
+        <h2 id="lifecycleHeading" class="h5 fw-bold mb-0">場地租借四階段流程</h2>
+    </div>
     <div class="row g-3">
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm h-100">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 nk-stage-card">
                 <div class="card-body">
                     <span class="badge bg-success mb-2">1. 開放登記期</span>
                     <h3 class="h6 fw-bold">選校區登記資格</h3>
-                    <p class="small text-muted mb-0">免拼零點手速，在截止前登記即可獲得該時段參賽門票。</p>
+                    <p class="small text-muted mb-0">免拼零點手速，截止前登記即可取得該場次《金魚すくい》參賽門票。</p>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm h-100">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 nk-stage-card">
                 <div class="card-body">
                     <span class="badge bg-danger mb-2">2. 限時競賽期</span>
                     <h3 class="h6 fw-bold">金魚すくい對決</h3>
-                    <p class="small text-muted mb-0">60 秒肉鴿隨機天賦＋局外強化，每人最多 3 局取最高分。</p>
+                    <p class="small text-muted mb-0">60 秒肉鴿隨機天賦＋局外強化，每人最多 3 局取最高分計入排行榜。</p>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm h-100">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 nk-stage-card">
                 <div class="card-body">
                     <span class="badge bg-primary mb-2">3. 自動結算期</span>
                     <h3 class="h6 fw-bold">正取、候補與陪跑補償</h3>
-                    <p class="small text-muted mb-0">最高分正取、第 2–3 名候補，其餘自動發放信用幣保底翻盤。</p>
+                    <p class="small text-muted mb-0">最高分正取、第 2–3 名候補，其餘有參賽者自動領 100 信用幣保底翻盤。</p>
                 </div>
             </div>
         </div>
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm h-100">
+        <div class="col-sm-6 col-lg-3">
+            <div class="card border-0 shadow-sm h-100 nk-stage-card">
                 <div class="card-body">
                     <span class="badge bg-info text-dark mb-2">4. 報到核銷</span>
-                    <h3 class="h6 fw-bold">信用獎懲機制</h3>
-                    <p class="small text-muted mb-0">準時報到歸還獲額外信用幣；惡意放鳥扣信用積分並停權。</p>
+                    <h3 class="h6 fw-bold">信用獎懲與遞補</h3>
+                    <p class="small text-muted mb-0">準時報到獲 +150 信用幣與加分；放鳥扣分停權並自動遞補候補名單。</p>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<section>
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h2 class="h5 fw-bold mb-0">熱門開放與競賽時段</h2>
+<section aria-labelledby="featuredSlotsHeading">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+        <div>
+            <span class="nk-page-kicker">Featured Slots</span>
+            <h2 id="featuredSlotsHeading" class="h5 fw-bold mb-0">近期熱門開放與競賽時段</h2>
+        </div>
         <a class="btn btn-sm btn-outline-primary" asp-controller="Venues" asp-action="Index">
             查看全部場地與進階篩選 →
         </a>
     </div>
 
-    <div class="row g-3">
-        @foreach (var slot in Model.FeaturedSlots)
-        {
-            <div class="col-md-6 col-lg-4">
-                <partial name="_VenueSlotCard" model="slot" />
-            </div>
-        }
-    </div>
+    @if (!Model.FeaturedSlots.Any())
+    {
+        <div class="nk-empty-state">
+            <p class="fw-semibold mb-1">目前尚無開放中的場地時段</p>
+            <p class="small text-muted mb-3">請稍後再回來查看，或由管理員於後台新增開放時段。</p>
+            <a class="btn btn-primary btn-sm" asp-controller="Venues" asp-action="Index">前往場地列表</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var slot in Model.FeaturedSlots)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <partial name="_VenueSlotCard" model="slot" />
+                </div>
+            }
+        </div>
+    }
 </section>

@@ -4,71 +4,109 @@
     var demoUsers = ViewBag.DemoUsers as IReadOnlyList<WebApp.Models.User> ?? [];
 }
 
-<div class="row justify-content-center g-4">
-    <div class="col-md-6 col-lg-5">
-        <div class="card border-0 shadow-sm">
-            <div class="card-body p-4">
-                <h1 class="h4 fw-bold mb-1">高科大場地租借系統登入</h1>
-                <p class="text-muted small mb-4">請輸入學號或管理員帳號密碼登入，或直接使用右側 Demo 快速切換。</p>
+<div class="nk-page-header">
+    <div>
+        <span class="nk-page-kicker">NKUST Account</span>
+        <h1 class="h3 fw-bold mb-1">高科大場地租借系統登入</h1>
+        <p class="text-muted mb-0">可使用學號／管理員帳密登入，或於右側一鍵切換期末 Demo 測試帳號。</p>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" asp-controller="Venues" asp-action="Index">← 返回場地列表</a>
+</div>
 
-                <form asp-action="Login" method="post">
+@if (!string.IsNullOrEmpty(Model.ReturnUrl))
+{
+    <div class="alert alert-info shadow-sm nk-alert mb-4" role="status">
+        <span class="nk-alert-icon" aria-hidden="true">i</span>
+        <div>請先登入帳號，完成後系統將自動返回您原本要前往的頁面（<code>@Model.ReturnUrl</code>）。</div>
+    </div>
+}
+
+<div class="row justify-content-center g-4">
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm h-100">
+            <div class="card-header bg-white py-3">
+                <h2 class="h5 fw-bold mb-0">一般帳密登入</h2>
+                <small class="text-muted">輸入高科學號或場地管理員帳號</small>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Login" method="post" novalidate>
                     <input type="hidden" asp-for="ReturnUrl" />
-                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
 
                     <div class="mb-3">
                         <label asp-for="StudentId" class="form-label fw-semibold"></label>
-                        <input asp-for="StudentId" class="form-control" placeholder="例如：C112156001" autofocus />
+                        <input asp-for="StudentId" class="form-control" autocomplete="username" placeholder="例如：C112156001 或 ADMIN001" autofocus />
                         <span asp-validation-for="StudentId" class="text-danger small"></span>
                     </div>
 
                     <div class="mb-4">
                         <label asp-for="Password" class="form-label fw-semibold"></label>
-                        <input asp-for="Password" class="form-control" placeholder="請輸入密碼" />
+                        <input asp-for="Password" class="form-control" autocomplete="current-password" placeholder="請輸入密碼" />
                         <span asp-validation-for="Password" class="text-danger small"></span>
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">登入</button>
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">登入系統</button>
                 </form>
             </div>
         </div>
     </div>
 
-    <div class="col-md-6 col-lg-5">
+    <div class="col-lg-7">
         <div class="card border-0 shadow-sm h-100">
-            <div class="card-body p-4">
-                <h2 class="h5 fw-bold mb-2">期末 Demo 測試帳號一覽</h2>
-                <p class="text-muted small mb-3">點選下方任一帳號即可一鍵登入並體驗不同角色視角：</p>
-
-                <div class="list-group">
-                    @foreach (var user in demoUsers)
-                    {
-                        var defaultPwd = user.Role == UserRole.Admin ? "admin123" : "123456";
-                        <div class="list-group-item d-flex justify-content-between align-items-center">
-                            <div>
-                                <div class="fw-bold">
-                                    @user.DisplayName
-                                    <span class="badge @(user.Role == UserRole.Admin ? "bg-warning text-dark" : "bg-info text-dark") ms-1">
-                                        @user.Role.ToDisplayName()
-                                    </span>
-                                </div>
-                                <div class="small text-muted">
-                                    帳號：<code>@user.StudentId</code> ｜ 密碼：<code>@defaultPwd</code>
-                                </div>
-                                @if (user.Role != UserRole.Admin)
-                                {
-                                    <div class="small text-secondary">
-                                        初始信用幣：@user.CampusCoins ｜ 信用積分：@user.CreditScore
-                                    </div>
-                                }
-                            </div>
-                            <form asp-action="QuickSwitch" method="post" class="m-0">
-                                <input type="hidden" name="studentId" value="@user.StudentId" />
-                                <input type="hidden" name="returnUrl" value="@(Model.ReturnUrl ?? "/Venues")" />
-                                <button type="submit" class="btn btn-sm btn-outline-primary">一鍵登入</button>
-                            </form>
-                        </div>
-                    }
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="h5 fw-bold mb-0">期末 Demo 測試帳號一鍵切換</h2>
+                    <small class="text-muted">點選任一帳號即可直接切換身分並體驗對應視角</small>
                 </div>
+                <span class="badge bg-secondary nk-tabular">@demoUsers.Count 組帳號</span>
+            </div>
+            <div class="card-body p-3 p-sm-4">
+                @if (!demoUsers.Any())
+                {
+                    <div class="nk-empty-state">
+                        <p class="text-muted mb-0">目前尚無測試帳號資料。</p>
+                    </div>
+                }
+                else
+                {
+                    <div class="list-group">
+                        @foreach (var user in demoUsers)
+                        {
+                            var defaultPwd = user.Role == UserRole.Admin ? "admin123" : "123456";
+                            var isSuspended = user.SuspendedUntil is DateTime until && until > DateTime.Now;
+                            <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-3 py-3">
+                                <div class="flex-grow-1">
+                                    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                        <span class="fw-bold">@user.DisplayName</span>
+                                        <span class="badge @(user.Role == UserRole.Admin ? "bg-warning text-dark" : "bg-info text-dark")">
+                                            @user.Role.ToDisplayName()
+                                        </span>
+                                        @if (isSuspended)
+                                        {
+                                            <span class="badge bg-danger">停權中</span>
+                                        }
+                                    </div>
+                                    <div class="small text-muted nk-tabular">
+                                        帳號：<code>@user.StudentId</code> ｜ 密碼：<code>@defaultPwd</code>
+                                    </div>
+                                    @if (user.Role != UserRole.Admin)
+                                    {
+                                        <div class="small text-secondary mt-1 nk-tabular">
+                                            信用幣：<strong>@user.CampusCoins</strong> 幣 ｜ 信用積分：<strong>@user.CreditScore</strong> 分
+                                        </div>
+                                    }
+                                </div>
+                                <form asp-action="QuickSwitch" method="post" class="m-0">
+                                    <input type="hidden" name="studentId" value="@user.StudentId" />
+                                    <input type="hidden" name="returnUrl" value="@(Model.ReturnUrl ?? "/Venues")" />
+                                    <button type="submit" class="btn btn-sm @(user.Role == UserRole.Admin ? "btn-warning text-dark" : "btn-outline-primary") fw-semibold text-nowrap">
+                                        一鍵登入
+                                    </button>
+                                </form>
+                            </div>
+                        }
+                    </div>
+                }
             </div>
         </div>
     </div>
