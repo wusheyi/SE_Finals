@@ -178,7 +178,11 @@
         ripples: [],
         popups: [],
         caustics: [],
-        lastFrameTime: 0
+        lastFrameTime: 0,
+        accumulatedActiveMs: 0,
+        segmentStartPerf: null,
+        lastClockPerf: 0,
+        watchdogId: null
     };
 
     // 初始化水波紋背景光點
@@ -307,6 +311,9 @@
         if (state.scoreMultiplier > 1) {
             badges.push(`<span class="badge bg-danger">🔥 孤注一擲 ×2</span>`);
         }
+        if (state.poi.waterStress > 0.2 && state.buffs.waterproof <= 0) {
+            badges.push(`<span class="badge bg-danger">⚠️ 移動過快・水壓扣耐久</span>`);
+        }
         hudActiveBuffs.innerHTML = badges.join("");
     }
 
@@ -429,7 +436,68 @@
         return picked;
     }
 
+    function freezeActiveClock(nowPerf = performance.now()) {
+        if (state.segmentStartPerf !== null) {
+            state.accumulatedActiveMs += Math.max(0, nowPerf - state.segmentStartPerf);
+            state.segmentStartPerf = null;
+        }
+        state.elapsedSeconds = Math.min(state.durationSeconds, state.accumulatedActiveMs / 1000);
+    }
+
+    function resumeActiveClock(nowPerf = performance.now()) {
+        state.segmentStartPerf = nowPerf;
+        state.lastClockPerf = nowPerf;
+        state.lastFrameTime = nowPerf;
+    }
+
+    function stopWatchdog() {
+        if (state.watchdogId !== null) {
+            clearInterval(state.watchdogId);
+            state.watchdogId = null;
+        }
+    }
+
+    // 依真實經過時間推進比賽倒數與 Buff（不受低幀率或分頁降頻影響）
+    function syncActiveClock(nowPerf) {
+        if (!state.running || state.paused || state.submitting || state.segmentStartPerf === null) {
+            return -1;
+        }
+
+        const clockDt = Math.max(0, (nowPerf - state.lastClockPerf) / 1000);
+        state.lastClockPerf = Math.max(state.lastClockPerf, nowPerf);
+
+        const totalMs = state.accumulatedActiveMs + Math.max(0, nowPerf - state.segmentStartPerf);
+        state.elapsedSeconds = Math.min(state.durationSeconds, totalMs / 1000);
+
+        state.buffs.waterproof = Math.max(0, state.buffs.waterproof - clockDt);
+        state.buffs.magnet = Math.max(0, state.buffs.magnet - clockDt);
+        state.buffs.koiFrenzy = Math.max(0, state.buffs.koiFrenzy - clockDt);
+        state.buffs.timeFreeze = Math.max(0, state.buffs.timeFreeze - clockDt);
+
+        if (state.elapsedSeconds >= state.durationSeconds) {
+            state.elapsedSeconds = state.durationSeconds;
+            updateHud();
+            finishGame("time_up");
+            return -1;
+        }
+
+        const nextPerkThreshold = (state.perkTriggersDone + 1) * state.perkIntervalSeconds;
+        if (
+            state.perkTriggersDone < 3 &&
+            state.elapsedSeconds >= nextPerkThreshold &&
+            state.elapsedSeconds < state.durationSeconds - 2
+        ) {
+            freezeActiveClock(nowPerf);
+            updateHud();
+            openPerkModal();
+            return -1;
+        }
+
+        return clockDt;
+    }
+
     function openPerkModal() {
+        freezeActiveClock(performance.now());
         state.paused = true;
         state.perkTriggersDone += 1;
         perkRoundLabel.textContent = `第 ${state.perkTriggersDone} / 3 次天賦抉擇`;
@@ -493,53 +561,28 @@
         perkOverlay.classList.add("d-none");
         perkOverlay.classList.remove("d-flex");
         state.paused = false;
-        state.lastFrameTime = performance.now();
+        resumeActiveClock(performance.now());
         updateHud();
     }
 
-    // 遊戲主迴圈更新
-    function update(dt) {
-        // 1. 更新時間與觸發每 15 秒肉鴿三選一
-        state.elapsedSeconds += dt;
-        const nextPerkThreshold = (state.perkTriggersDone + 1) * state.perkIntervalSeconds;
-        if (
-            state.perkTriggersDone < 3 &&
-            state.elapsedSeconds >= nextPerkThreshold &&
-            state.elapsedSeconds < state.durationSeconds - 2
-        ) {
-            updateHud();
-            openPerkModal();
-            return;
-        }
-
-        if (state.elapsedSeconds >= state.durationSeconds) {
-            state.elapsedSeconds = state.durationSeconds;
-            updateHud();
-            finishGame("time_up");
-            return;
-        }
-
-        // 2. 更新 Buff 計時
-        state.buffs.waterproof = Math.max(0, state.buffs.waterproof - dt);
-        state.buffs.magnet = Math.max(0, state.buffs.magnet - dt);
-        state.buffs.koiFrenzy = Math.max(0, state.buffs.koiFrenzy - dt);
-        state.buffs.timeFreeze = Math.max(0, state.buffs.timeFreeze - dt);
-
-        // 3. 計算滑鼠移動水壓與紙網耗損
+    // 遊戲主迴圈更新（simDt 限幅 0.05s 保物理穩定；clockDt 採真實經過時間）
+    function update(simDt, clockDt) {
+        // 1. 計算滑鼠移動水壓與紙網耗損（使用真實經過秒數避免低幀率誤判暴速）
         const dx = state.poi.x - state.poi.prevX;
         const dy = state.poi.y - state.poi.prevY;
-        const speed = dt > 0 ? Math.hypot(dx, dy) / dt : 0;
+        const velocityDt = Math.max(0.016, clockDt);
+        const speed = Math.hypot(dx, dy) / velocityDt;
         state.poi.speed = speed;
         state.poi.prevX = state.poi.x;
         state.poi.prevY = state.poi.y;
-        state.poi.scoopCooldown = Math.max(0, state.poi.scoopCooldown - dt);
-        state.poi.scoopAnim = Math.max(0, state.poi.scoopAnim - dt * 4.5);
+        state.poi.scoopCooldown = Math.max(0, state.poi.scoopCooldown - clockDt);
+        state.poi.scoopAnim = Math.max(0, state.poi.scoopAnim - simDt * 4.5);
 
         const safeSpeed = 280;
         if (speed > safeSpeed && state.buffs.waterproof <= 0) {
             const excess = (speed - safeSpeed) / 140;
             state.poi.waterStress = Math.min(1, excess * 0.45);
-            state.durability = Math.max(0, state.durability - excess * 8.5 * dt);
+            state.durability = Math.max(0, state.durability - excess * 8.5 * Math.min(0.25, clockDt));
             if (Math.random() < 0.25) {
                 addRipple(state.poi.x, state.poi.y, 26, "rgba(255, 130, 130, 0.55)");
             }
@@ -549,14 +592,14 @@
                 return;
             }
         } else {
-            state.poi.waterStress = Math.max(0, state.poi.waterStress - dt * 3);
+            state.poi.waterStress = Math.max(0, state.poi.waterStress - simDt * 3);
         }
 
-        // 4. 更新魚群移動與夜市磁鐵吸力
+        // 2. 更新魚群移動與夜市磁鐵吸力
         const speedScale = state.buffs.timeFreeze > 0 ? 0.5 : 1.0;
         for (let i = state.fishes.length - 1; i >= 0; i--) {
             const f = state.fishes[i];
-            f.turnTimer -= dt;
+            f.turnTimer -= simDt;
             if (f.turnTimer <= 0) {
                 f.turnTimer = randomRange(1.2, 3.0);
                 const turnDelta = randomRange(-0.9, 0.9);
@@ -571,16 +614,16 @@
                 const toPoiY = state.poi.y - f.y;
                 const dist = Math.hypot(toPoiX, toPoiY);
                 if (dist > 6 && dist < 210) {
-                    const pull = 220 * dt;
+                    const pull = 220 * simDt;
                     f.x += (toPoiX / dist) * pull;
                     f.y += (toPoiY / dist) * pull;
                 }
             }
 
-            f.x += f.vx * speedScale * dt;
-            f.y += f.vy * speedScale * dt;
+            f.x += f.vx * speedScale * simDt;
+            f.y += f.vy * speedScale * simDt;
             f.angle = Math.atan2(f.vy, f.vx);
-            f.tailPhase += dt * (8 + f.baseSpeed * 0.05) * speedScale;
+            f.tailPhase += simDt * (8 + f.baseSpeed * 0.05) * speedScale;
 
             // 游出邊界一段距離後回收並補生成新魚
             const margin = 80;
@@ -594,22 +637,22 @@
             spawnFish(null, true);
         }
 
-        // 5. 更新水面光斑、漣漪與得分浮字
+        // 3. 更新水面光斑、漣漪與得分浮字
         for (const c of state.caustics) {
-            c.x = (c.x + c.vx * dt + WIDTH) % WIDTH;
-            c.y = (c.y + c.vy * dt + HEIGHT) % HEIGHT;
-            c.phase += dt * 1.4;
+            c.x = (c.x + c.vx * simDt + WIDTH) % WIDTH;
+            c.y = (c.y + c.vy * simDt + HEIGHT) % HEIGHT;
+            c.phase += simDt * 1.4;
         }
         for (let i = state.ripples.length - 1; i >= 0; i--) {
             const r = state.ripples[i];
-            r.r += 75 * dt;
-            r.alpha -= 1.2 * dt;
+            r.r += 75 * simDt;
+            r.alpha -= 1.2 * simDt;
             if (r.alpha <= 0 || r.r >= r.maxRadius) state.ripples.splice(i, 1);
         }
         for (let i = state.popups.length - 1; i >= 0; i--) {
             const p = state.popups[i];
-            p.y -= 42 * dt;
-            p.life -= dt * 1.1;
+            p.y -= 42 * simDt;
+            p.life -= simDt * 1.1;
             if (p.life <= 0) state.popups.splice(i, 1);
         }
 
@@ -833,11 +876,14 @@
 
     function gameLoop(now) {
         if (!state.running) return;
-        const dt = Math.min(0.05, Math.max(0, (now - state.lastFrameTime) / 1000));
+        const simDt = Math.min(0.05, Math.max(0, (now - state.lastFrameTime) / 1000));
         state.lastFrameTime = now;
 
         if (!state.paused) {
-            update(dt);
+            const clockDt = syncActiveClock(now);
+            if (clockDt >= 0) {
+                update(simDt, clockDt);
+            }
         }
         render();
         if (state.running) {
@@ -883,6 +929,7 @@
 
             state.durability = state.maxDurability;
             state.elapsedSeconds = 0;
+            state.accumulatedActiveMs = 0;
             state.perkTriggersDone = 0;
             state.score = 0;
             state.scoreMultiplier = 1;
@@ -903,7 +950,16 @@
 
             seedInitialPond();
             updateHud();
-            state.lastFrameTime = performance.now();
+            const startNow = performance.now();
+            resumeActiveClock(startNow);
+            stopWatchdog();
+            state.watchdogId = setInterval(() => {
+                if (!state.running || state.paused || state.submitting) return;
+                const clockDt = syncActiveClock(performance.now());
+                if (clockDt >= 0) {
+                    updateHud();
+                }
+            }, 250);
             requestAnimationFrame(gameLoop);
         } catch (err) {
             console.error(err);
@@ -916,6 +972,8 @@
     // 結算送出至後端防作弊驗算
     async function finishGame(endReason) {
         if (state.submitting) return;
+        stopWatchdog();
+        freezeActiveClock(performance.now());
         state.running = false;
         state.paused = false;
         state.submitting = true;

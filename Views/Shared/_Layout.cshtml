@@ -11,35 +11,35 @@
 </head>
 <body class="bg-light">
     <header>
-        <nav class="navbar navbar-expand-lg navbar-dark nkust-navbar shadow-sm mb-4">
+        <nav class="navbar navbar-expand-xl navbar-dark nkust-navbar shadow-sm mb-4">
             <div class="container">
-                <a class="navbar-brand fw-bold d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
+                <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-nowrap" asp-controller="Home" asp-action="Index">
                     <span class="brand-badge">金魚すくい</span>
-                    <span>高科大校園場地租借</span>
+                    <span>高科大場地租借</span>
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavbar"
                         aria-controls="mainNavbar" aria-expanded="false" aria-label="切換導覽列">
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="collapse navbar-collapse" id="mainNavbar">
-                    <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <ul class="navbar-nav me-auto mb-2 mb-xl-0 gap-xl-1">
                         <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active fw-semibold" : "")"
+                            <a class="nav-link text-nowrap @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active fw-semibold" : "")"
                                asp-controller="Home" asp-action="Index">首頁總覽</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Venues" ? "active fw-semibold" : "")"
-                               asp-controller="Venues" asp-action="Index">校園場地與登記</a>
+                            <a class="nav-link text-nowrap @(ViewContext.RouteData.Values["controller"]?.ToString() == "Venues" ? "active fw-semibold" : "")"
+                               asp-controller="Venues" asp-action="Index">場地與登記</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Shop" ? "active fw-semibold" : "")"
+                            <a class="nav-link text-nowrap @(ViewContext.RouteData.Values["controller"]?.ToString() == "Shop" ? "active fw-semibold" : "")"
                                asp-controller="Shop" asp-action="Index">裝備整備室</a>
                         </li>
                         @if (User.IsInRole(nameof(UserRole.Admin)))
                         {
                             <li class="nav-item">
-                                <a class="nav-link text-warning fw-semibold @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "active" : "")"
-                                   asp-controller="Admin" asp-action="Index">🛠️ 管理員後台 &amp; Demo 控制台</a>
+                                <a class="nav-link text-nowrap text-warning fw-semibold @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "active" : "")"
+                                   asp-controller="Admin" asp-action="Index">🛠️ 管理後台</a>
                             </li>
                         }
                     </ul>

@@ -1,9 +1,9 @@
 @model WebApp.Models.ViewModels.DemoAccountSwitcherViewModel
 
-<div class="d-flex align-items-center flex-wrap gap-2">
+<div class="d-flex align-items-center flex-wrap flex-xl-nowrap gap-2 mt-2 mt-xl-0">
     @if (Model.CurrentUser is not null)
     {
-        <div class="d-flex align-items-center gap-2 text-white small me-1">
+        <div class="d-flex align-items-center flex-wrap flex-xl-nowrap gap-2 text-white small text-nowrap">
             <span class="badge @(Model.CurrentUser.Role == UserRole.Admin ? "bg-warning text-dark" : "bg-info text-dark")">
                 @Model.CurrentUser.Role.ToDisplayName()
             </span>
@@ -22,9 +22,9 @@
     }
 
     <div class="dropdown">
-        <button class="btn btn-sm btn-outline-light dropdown-toggle" type="button" id="demoSwitcherDropdown"
+        <button class="btn btn-sm btn-outline-light dropdown-toggle text-nowrap" type="button" id="demoSwitcherDropdown"
                 data-bs-toggle="dropdown" aria-expanded="false">
-            @(Model.CurrentUser is null ? "一鍵切換測試帳號" : "切換測試帳號")
+            @(Model.CurrentUser is null ? "一鍵切換測試帳號" : "切換帳號")
         </button>
         <ul class="dropdown-menu dropdown-menu-end shadow" aria-labelledby="demoSwitcherDropdown">
             <li><h6 class="dropdown-header">期末 Demo 快速切換帳號</h6></li>

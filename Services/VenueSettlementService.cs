@@ -151,7 +151,7 @@ public class VenueSettlementService(ApplicationDbContext context) : IVenueSettle
 
         return new ServiceResult(
             true,
-            $"核銷完成！「{slot.Venue.Name}」借用人 {slot.WinnerUser.DisplayName}（{slot.WinnerUser.StudentId}）準時報到，獎勵 +{CheckInRewardCoins} 信用幣、+{CheckInRewardCredit} 信用積分。");
+            $"核銷完成！「{slot.Venue.Name}」借用人 {slot.WinnerUser.DisplayName}（{slot.WinnerUser.StudentId}）準時報到，獎勵 +{CheckInRewardCoins} 信用幣、+{CheckInRewardCredit} 信用積分（現有 {slot.WinnerUser.CampusCoins} 信用幣、信用分 {slot.WinnerUser.CreditScore} 分）。");
     }
 
     /// <summary>
@@ -219,7 +219,7 @@ public class VenueSettlementService(ApplicationDbContext context) : IVenueSettle
 
             return new ServiceResult(
                 true,
-                $"已標記 {oldWinner.DisplayName}（{oldWinner.StudentId}）放鳥未到（信用積分 -{NoShowPenaltyCredit}、停權 {NoShowSuspensionDays} 天），場次狀態為 NoShow，並自動遞補候補者 {promoted.User!.DisplayName}（{promoted.User.StudentId}）取得場地資格！");
+                $"已標記 {oldWinner.DisplayName}（{oldWinner.StudentId}）放鳥未到（信用積分 -{NoShowPenaltyCredit}，現為 {oldWinner.CreditScore} 分、停權 {NoShowSuspensionDays} 天），場次狀態為「{slot.Status.ToDisplayName()}」，並自動遞補候補者 {promoted.User!.DisplayName}（{promoted.User.StudentId}）取得場地資格！");
         }
 
         slot.WinnerUserId = null;
@@ -227,7 +227,7 @@ public class VenueSettlementService(ApplicationDbContext context) : IVenueSettle
 
         return new ServiceResult(
             true,
-            $"已標記 {oldWinner.DisplayName}（{oldWinner.StudentId}）放鳥未到（信用積分 -{NoShowPenaltyCredit}、停權 {NoShowSuspensionDays} 天）；目前無候補名單可遞補，場次維持 NoShow。");
+            $"已標記 {oldWinner.DisplayName}（{oldWinner.StudentId}）放鳥未到（信用積分 -{NoShowPenaltyCredit}，現為 {oldWinner.CreditScore} 分、停權 {NoShowSuspensionDays} 天）；目前無候補名單可遞補，場次維持「{slot.Status.ToDisplayName()}」。");
     }
 
     /// <summary>

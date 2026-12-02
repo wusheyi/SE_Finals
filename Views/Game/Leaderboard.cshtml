@@ -1,6 +1,7 @@
 @model WebApp.Models.ViewModels.LeaderboardPageViewModel
 @{
-    ViewData["Title"] = $"即時排行榜 - {Model.Slot.Venue!.Name}";
+    var isSettledOrLater = Model.Slot.Status is SlotStatus.Settled or SlotStatus.CheckedIn or SlotStatus.NoShow;
+    ViewData["Title"] = $"{(isSettledOrLater ? "結算排行榜" : "即時排行榜")} - {Model.Slot.Venue!.Name}";
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
@@ -13,7 +14,7 @@
                 @Model.Slot.Status.ToDisplayName()
             </span>
         </div>
-        <h1 class="h3 fw-bold mb-1">🏆 @Model.Slot.Venue.Name — 競賽即時排行榜</h1>
+        <h1 class="h3 fw-bold mb-1">🏆 @Model.Slot.Venue.Name — @(isSettledOrLater ? "競賽結算排行榜" : "競賽即時排行榜")</h1>
         <p class="text-muted small mb-0">
             場地時段：@Model.Slot.StartTime.ToString("yyyy/MM/dd HH:mm") – @Model.Slot.EndTime.ToString("HH:mm")
             ｜ 每人限玩 @Model.Slot.MaxAttemptsPerUser 局（取最高分）
@@ -41,7 +42,7 @@
                     <th>參賽學生</th>
                     <th class="text-end">最高驗證分數</th>
                     <th class="text-center">已使用局數</th>
-                    <th class="pe-4">目前結算預測</th>
+                    <th class="pe-4">@(isSettledOrLater ? "結算結果" : "目前結算預測")</th>
                 </tr>
             </thead>
             <tbody>
@@ -53,7 +54,6 @@
                 }
                 else
                 {
-                    var isSettledOrLater = Model.Slot.Status is SlotStatus.Settled or SlotStatus.CheckedIn or SlotStatus.NoShow;
                     @foreach (var entry in Model.Entries)
                     {
                         var outcomeClass = isSettledOrLater
