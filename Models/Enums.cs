@@ -58,7 +58,7 @@ public enum RegistrationResult
 /// <summary>局外強化裝備類型</summary>
 public enum UpgradeType
 {
-    /// <summary>加厚宣紙：提升紙網初始耐久上限</summary>
+    /// <summary>防刺厚紙，縮短河豚造成的左鍵鎖定時間</summary>
     ThickenedPaper = 0,
 
     /// <summary>特大網框：擴大撈取判定半徑</summary>

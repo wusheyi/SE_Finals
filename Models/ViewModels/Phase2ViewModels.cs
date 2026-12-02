@@ -27,7 +27,7 @@ public class PlayerStatsDto
     public int PaperLevel { get; set; }
     public int NetFrameLevel { get; set; }
     public int LuckyCatLevel { get; set; }
-    public int MaxDurability { get; set; }
+    public decimal PufferStunSeconds { get; set; }
     public int ScoopRadius { get; set; }
     public int LuckBonusPercent { get; set; }
 }
@@ -83,11 +83,19 @@ public class StartSessionResponse
     public PlayerStatsDto? Stats { get; set; }
 }
 
-public class CaughtFishBreakdown
+public class ScoringFishBreakdown
 {
     public int Red { get; set; }
     public int Ranchu { get; set; }
     public int Koi { get; set; }
+}
+
+public class CaughtFishBreakdown : ScoringFishBreakdown
+{
+    public int PufferHits { get; set; }
+
+    // 魚種總數中，選取孤注一擲後撈獲的子集。
+    public ScoringFishBreakdown? DoubledFish { get; set; }
 }
 
 public class SubmitResultRequest

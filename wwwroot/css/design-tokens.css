@@ -55,6 +55,9 @@
     --nk-p-aqua-500: #3baac0;
     --nk-p-aqua-800: #0e5a6d;
 
+    /* Pufferfish Sting (河豚麻痺) */
+    --nk-p-plum-300: #e9a7ef;
+
     /* Washi Warm Paper Neutrals (宣紙暖白與墨色階層) */
     --nk-p-washi-0: #ffffff;
     --nk-p-washi-50: #faf6f0;
@@ -209,6 +212,8 @@
 
     /* Game Pond & Overlays */
     --nk-comp-pond-bg: #072b44;
+    --nk-comp-pond-warning: var(--nk-p-vermilion-400);
+    --nk-comp-pond-sting: var(--nk-p-plum-300);
     --nk-comp-overlay-bg: rgba(7, 24, 43, 0.76);
     --nk-comp-perk-bg: linear-gradient(160deg, #1b3350 0%, #0f1f34 100%);
     --nk-comp-perk-gold-bg: linear-gradient(160deg, #4b3112 0%, #261606 100%);

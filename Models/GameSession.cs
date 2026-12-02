@@ -20,7 +20,7 @@ public class GameSession
     /// <summary>結算送出時間</summary>
     public DateTime? EndedAt { get; set; }
 
-    /// <summary>開局當下局外屬性快照：加厚宣紙等級</summary>
+    /// <summary>開局當下局外屬性快照：防刺厚紙等級</summary>
     public int PaperLevelSnapshot { get; set; }
 
     /// <summary>開局當下局外屬性快照：特大網框等級</summary>

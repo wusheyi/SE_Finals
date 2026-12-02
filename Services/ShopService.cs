@@ -135,7 +135,7 @@ public class ShopService(ApplicationDbContext context) : IShopService
             PaperLevel = paper,
             NetFrameLevel = net,
             LuckyCatLevel = cat,
-            MaxDurability = GameRules.GetMaxDurability(paper),
+            PufferStunSeconds = GameRules.GetPufferStunSeconds(paper),
             ScoopRadius = GameRules.GetScoopRadius(net),
             LuckBonusPercent = GameRules.GetLuckBonusPercent(cat)
         };

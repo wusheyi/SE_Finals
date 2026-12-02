@@ -71,7 +71,7 @@ body.bg-light {
 .stat-glass .display-6,
 #hudTimer,
 #hudScore,
-#hudDurabilityText,
+#hudPoiStatus,
 #hudAttempts,
 #hudBestScore,
 .nk-tabular {
@@ -660,16 +660,25 @@ footer.bg-white {
    6. Goldfish Scooping Game Stage & Roguelike Perk Cards
    ========================================================================== */
 
+.game-poi-progress {
+    --bs-progress-height: var(--nk-p-space-2);
+    --bs-progress-bg: var(--nk-bg-surface-sunken);
+}
+
+.game-poi-progress .progress-bar {
+    width: 100%;
+}
+
 .game-stage-wrapper {
     background-color: var(--nk-comp-pond-bg);
     border: 1px solid rgba(14, 58, 102, 0.24);
     user-select: none;
-    touch-action: none;
 }
 
 #goldfishCanvas {
     cursor: crosshair;
     aspect-ratio: 900 / 520;
+    touch-action: none;
 }
 
 .game-overlay {

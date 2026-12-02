@@ -8,6 +8,22 @@
     const ctx = canvas.getContext("2d");
     const WIDTH = canvas.width;
     const HEIGHT = canvas.height;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const tokens = getComputedStyle(root);
+    const colors = {
+        paper: tokens.getPropertyValue("--nk-ink-inverse").trim(),
+        ink: tokens.getPropertyValue("--nk-ink-primary").trim(),
+        gold: tokens.getPropertyValue("--nk-brand-gold-bright").trim(),
+        amber: tokens.getPropertyValue("--nk-brand-gold").trim(),
+        turquoise: tokens.getPropertyValue("--nk-status-checkedin-bright").trim(),
+        pine: tokens.getPropertyValue("--nk-status-open-bg").trim(),
+        warning: tokens.getPropertyValue("--nk-comp-pond-warning").trim(),
+        sting: tokens.getPropertyValue("--nk-comp-pond-sting").trim()
+    };
+
+    const SCOOP_COOLDOWN_SECONDS = 0.20;
+    const BASE_PUFFER_COUNT = 3;
+    const MAGNET_RADIUS = 210;
 
     const slotId = Number(root.dataset.slotId);
     const startUrl = root.dataset.startUrl;
@@ -19,11 +35,13 @@
     const hudTimer = document.getElementById("hudTimer");
     const hudScore = document.getElementById("hudScore");
     const hudMultiplierBadge = document.getElementById("hudMultiplierBadge");
-    const hudDurabilityText = document.getElementById("hudDurabilityText");
-    const hudDurabilityBar = document.getElementById("hudDurabilityBar");
+    const hudPoiStatus = document.getElementById("hudPoiStatus");
+    const hudPoiBar = document.getElementById("hudPoiBar");
+    const hudPoiAnnouncement = document.getElementById("hudPoiAnnouncement");
     const hudRedCount = document.getElementById("hudRedCount");
     const hudRanchuCount = document.getElementById("hudRanchuCount");
     const hudKoiCount = document.getElementById("hudKoiCount");
+    const hudPufferCount = document.getElementById("hudPufferCount");
     const hudActiveBuffs = document.getElementById("hudActiveBuffs");
     const hudAttempts = document.getElementById("hudAttempts");
     const hudBestScore = document.getElementById("hudBestScore");
@@ -53,7 +71,6 @@
             type: "red",
             name: "小紅魚",
             points: 10,
-            durabilityCost: 4,
             radius: 14,
             minSpeed: 95,
             maxSpeed: 155,
@@ -65,7 +82,6 @@
             type: "ranchu",
             name: "蘭壽",
             points: 30,
-            durabilityCost: 10,
             radius: 21,
             minSpeed: 65,
             maxSpeed: 110,
@@ -77,13 +93,19 @@
             type: "koi",
             name: "高分錦鯉",
             points: 80,
-            durabilityCost: 18,
             radius: 28,
             minSpeed: 55,
             maxSpeed: 95,
             bodyColor: "#fff8eb",
             finColor: "#f7c948",
             accentColor: "#e63946"
+        },
+        puffer: {
+            type: "puffer",
+            name: "河豚",
+            radius: 22,
+            minSpeed: 62,
+            maxSpeed: 102
         }
     };
 
@@ -91,11 +113,11 @@
     const PERK_POOL = [
         {
             id: "waterproof",
-            name: "防水塗層",
+            name: "防刺護膜",
             icon: "🛡️",
             rarity: "normal",
-            badge: "防禦回復",
-            desc: "立即回復 +35 紙網耐久度，並在接下來 8 秒內完全免疫快速移動造成的水壓耗損。"
+            badge: "河豚免疫",
+            desc: "立即解除麻痺，並在接下來 10 秒彈開網內的河豚，照常撈起同網金魚。"
         },
         {
             id: "magnet",
@@ -127,7 +149,7 @@
             icon: "🔥",
             rarity: "golden",
             badge: "金色高風險",
-            desc: "本局剩餘時間內所有撈魚得分永久 ×2！代價：當前紙網耐久度立刻減半。"
+            desc: "本局剩餘時間得分 ×2。河豚增加至 6 尾，立刻從池邊游入 3 尾，麻痺延長 1.0 秒。"
         }
     ];
 
@@ -145,20 +167,19 @@
         maxAttempts: 3,
 
         // 局外強化數值（由後端 StartSession 注入）
-        maxDurability: Number(root.dataset.maxDurability) || 100,
-        durability: Number(root.dataset.maxDurability) || 100,
+        pufferStunSeconds: Number(root.dataset.pufferStunSeconds) || 3,
         scoopRadius: Number(root.dataset.scoopRadius) || 34,
         luckBonusPercent: Number(root.dataset.luckBonus) || 0,
 
         // 得分與明細
         score: 0,
         scoreMultiplier: 1,
-        caughtFish: { red: 0, ranchu: 0, koi: 0 },
+        caughtFish: null,
         selectedPerks: [],
 
         // 即時 Buff 剩餘秒數
         buffs: {
-            waterproof: 0,
+            pufferShield: 0,
             magnet: 0,
             koiFrenzy: 0,
             timeFreeze: 0
@@ -168,17 +189,19 @@
         poi: {
             x: WIDTH / 2,
             y: HEIGHT / 2,
-            prevX: WIDTH / 2,
-            prevY: HEIGHT / 2,
-            speed: 0,
             scoopAnim: 0,
             scoopCooldown: 0,
-            waterStress: 0
+            combo: false,
+            stunTimer: 0,
+            stunDuration: 0,
+            blockedAnim: 0
         },
 
         fishes: [],
         ripples: [],
         popups: [],
+        pufferEffects: [],
+        shake: 0,
         caustics: [],
         lastFrameTime: 0,
         accumulatedActiveMs: 0,
@@ -207,7 +230,7 @@
         const luckRatio = state.luckBonusPercent / 100;
         let koiWeight = 0.11 * (1 + luckRatio);
         if (state.buffs.koiFrenzy > 0) {
-            koiWeight *= 2.1;
+            koiWeight *= 2;
         }
         const ranchuWeight = 0.28 + luckRatio * 0.06;
         const roll = Math.random();
@@ -223,7 +246,13 @@
 
         let x, y, angle;
         if (fromEdge) {
-            const side = Math.floor(Math.random() * 4);
+            let side = Math.floor(Math.random() * 4);
+            if (type === "puffer") {
+                const { x: px, y: py } = state.poi;
+                const distances = [px, WIDTH - px, py, HEIGHT - py];
+                const nearest = distances.indexOf(Math.min(...distances));
+                if (side === nearest) side = [1, 0, 3, 2][nearest];
+            }
             if (side === 0) {
                 x = -spec.radius * 2;
                 y = randomRange(50, HEIGHT - 50);
@@ -258,23 +287,29 @@
             angle,
             tailPhase: Math.random() * Math.PI * 2,
             turnTimer: randomRange(1.2, 3.2),
-            caughtAnim: 0
+            fleeTimer: 0
         });
     }
 
-    function seedInitialPond() {
-        state.fishes = [];
-        for (let i = 0; i < 18; i++) {
-            spawnFish(null, false);
+    function refillPond(fromEdge = true) {
+        const pufferTarget = state.scoreMultiplier > 1 ? BASE_PUFFER_COUNT * 2 : BASE_PUFFER_COUNT;
+        const fishTarget = state.buffs.koiFrenzy > 0 ? 30 : 24;
+        const pufferCount = state.fishes.filter((fish) => fish.type === "puffer").length;
+        const goldfishCount = state.fishes.length - pufferCount;
+        for (let i = pufferCount; i < pufferTarget; i++) {
+            spawnFish("puffer", fromEdge);
+        }
+        for (let i = goldfishCount; i < fishTarget - pufferTarget; i++) {
+            spawnFish(null, fromEdge);
         }
     }
 
-    function addRipple(x, y, maxRadius, color = "rgba(255,255,255,0.45)") {
-        state.ripples.push({ x, y, r: 8, maxRadius, alpha: 0.75, color });
+    function addRipple(x, y, maxRadius, color = colors.paper, strength = 1) {
+        state.ripples.push({ x, y, r: 8, maxRadius, alpha: 0.75, color, strength });
     }
 
-    function addPopup(x, y, text, color = "#fff3b0") {
-        state.popups.push({ x, y, text, color, life: 1.0 });
+    function addPopup(x, y, text, color = colors.gold, size = 20) {
+        state.popups.push({ x, y: Math.max(62, y), text, color, size, life: 1.0 });
     }
 
     function updateHud() {
@@ -283,23 +318,31 @@
         hudScore.textContent = String(state.score);
         hudMultiplierBadge.classList.toggle("d-none", state.scoreMultiplier <= 1);
 
-        const curDur = Math.max(0, Math.ceil(state.durability));
-        const maxDur = Math.max(1, state.maxDurability);
-        const pct = Math.max(0, Math.min(100, (state.durability / maxDur) * 100));
-        hudDurabilityText.textContent = `${curDur} / ${maxDur}`;
-        hudDurabilityBar.style.width = `${pct}%`;
-        hudDurabilityBar.classList.remove("bg-success", "bg-warning", "bg-danger");
-        if (pct > 55) hudDurabilityBar.classList.add("bg-success");
-        else if (pct > 25) hudDurabilityBar.classList.add("bg-warning");
-        else hudDurabilityBar.classList.add("bg-danger");
+        const { stunTimer, stunDuration } = state.poi;
+        const locked = stunTimer > 0;
+        const finished = !state.running && state.submitting;
+        const readyText = "可下網（左鍵一網多撈）";
+        const status = finished ? "本局已結束" : locked ? `🐡 麻痺鎖定中・剩餘 ${formatStunTime(stunTimer)}` : readyText;
+        if (locked !== hudPoiBar.classList.contains("bg-danger") || finished !== hudPoiBar.classList.contains("bg-secondary")) {
+            hudPoiAnnouncement.textContent = status;
+        }
+        if (hudPoiStatus.textContent !== status) hudPoiStatus.textContent = status;
+        hudPoiStatus.classList.toggle("text-danger", locked);
+        hudPoiStatus.classList.toggle("text-success", !locked && !finished);
+        hudPoiStatus.classList.toggle("text-muted", finished);
+        hudPoiBar.style.width = locked ? `${stunTimer / stunDuration * 100}%` : "";
+        hudPoiBar.classList.toggle("bg-danger", locked);
+        hudPoiBar.classList.toggle("bg-success", !locked && !finished);
+        hudPoiBar.classList.toggle("bg-secondary", finished);
 
         hudRedCount.textContent = String(state.caughtFish.red);
         hudRanchuCount.textContent = String(state.caughtFish.ranchu);
         hudKoiCount.textContent = String(state.caughtFish.koi);
+        hudPufferCount.textContent = String(state.caughtFish.pufferHits);
 
         const badges = [];
-        if (state.buffs.waterproof > 0) {
-            badges.push(`<span class="badge bg-info text-dark">🛡️ 防水 ${state.buffs.waterproof.toFixed(0)}s</span>`);
+        if (state.buffs.pufferShield > 0) {
+            badges.push(`<span class="badge bg-info text-dark">🛡️ 防刺護膜 ${Math.ceil(state.buffs.pufferShield)}s</span>`);
         }
         if (state.buffs.magnet > 0) {
             badges.push(`<span class="badge bg-primary">🧲 磁鐵 ${state.buffs.magnet.toFixed(0)}s</span>`);
@@ -313,10 +356,12 @@
         if (state.scoreMultiplier > 1) {
             badges.push(`<span class="badge bg-danger">🔥 孤注一擲 ×2</span>`);
         }
-        if (state.poi.waterStress > 0.2 && state.buffs.waterproof <= 0) {
-            badges.push(`<span class="badge bg-danger">⚠️ 移動過快・水壓扣耐久</span>`);
-        }
-        hudActiveBuffs.innerHTML = badges.join("");
+        const buffMarkup = badges.join("");
+        if (hudActiveBuffs.innerHTML !== buffMarkup) hudActiveBuffs.innerHTML = buffMarkup;
+    }
+
+    function formatStunTime(seconds) {
+        return `${(Math.ceil(seconds * 10) / 10).toFixed(1)}s`;
     }
 
     // 滑鼠與觸控座標轉換
@@ -333,77 +378,96 @@
     });
 
     canvas.addEventListener("pointerdown", (e) => {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
         updatePointerPosition(e.clientX, e.clientY);
-        if (!state.running || state.paused || state.submitting) return;
+        if (syncActiveClock(performance.now()) < 0) return;
         attemptScoop();
     });
 
+    canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
     function attemptScoop() {
-        if (state.poi.scoopCooldown > 0) return;
-
-        state.poi.scoopCooldown = 0.22;
-        state.poi.scoopAnim = 1.0;
-        addRipple(state.poi.x, state.poi.y, state.scoopRadius + 24, "rgba(255, 240, 200, 0.7)");
-
-        // 找出網框範圍內的金魚，依距離由近到遠排序
-        const candidates = [];
-        for (let i = 0; i < state.fishes.length; i++) {
-            const f = state.fishes[i];
-            const dist = Math.hypot(f.x - state.poi.x, f.y - state.poi.y);
-            if (dist <= state.scoopRadius + f.spec.radius * 0.55) {
-                candidates.push({ index: i, fish: f, dist });
-            }
-        }
-
-        if (candidates.length === 0) {
-            // 空撈略微消耗 1 點水阻耐久（防水塗層保護時免扣）
-            if (state.buffs.waterproof <= 0) {
-                state.durability = Math.max(0, state.durability - 1);
-            }
+        const poi = state.poi;
+        if (poi.stunTimer > 0) {
+            poi.blockedAnim = 0.16;
             return;
         }
+        if (poi.scoopCooldown > 0) return;
 
-        candidates.sort((a, b) => a.dist - b.dist);
+        const { x, y } = poi;
+        poi.scoopCooldown = SCOOP_COOLDOWN_SECONDS;
+        poi.scoopAnim = 1;
+        poi.combo = false;
 
-        // 單次撈取最多撈起 2 條小魚，或 1 條大魚（錦鯉／蘭壽）
-        const caughtIndices = [];
-        let weightCount = 0;
-        for (const item of candidates) {
-            const slotWeight = item.fish.type === "red" ? 1 : 2;
-            if (weightCount + slotWeight > 2 && caughtIndices.length > 0) break;
-            caughtIndices.push(item.index);
-            weightCount += slotWeight;
-            if (weightCount >= 2) break;
+        const goldfish = [];
+        const puffers = [];
+        for (const fish of state.fishes) {
+            if (Math.hypot(fish.x - x, fish.y - y) <= state.scoopRadius + fish.spec.radius * 0.55) {
+                (fish.type === "puffer" ? puffers : goldfish).push(fish);
+            }
         }
 
-        // 由大索引往小索引移除避免位移錯亂
-        caughtIndices.sort((a, b) => b - a);
-        for (const idx of caughtIndices) {
-            const fish = state.fishes[idx];
-            state.fishes.splice(idx, 1);
-
-            const gained = fish.spec.points * state.scoreMultiplier;
-            state.score += gained;
-            state.caughtFish[fish.type] += 1;
-
-            // 魚體越重扣越多耐久（防水塗層減免 30% 魚重耗損）
-            const dmgFactor = state.buffs.waterproof > 0 ? 0.7 : 1.0;
-            state.durability = Math.max(0, state.durability - fish.spec.durabilityCost * dmgFactor);
-
-            const color = fish.type === "koi" ? "#ffd166" : fish.type === "ranchu" ? "#ffb703" : "#ffffff";
-            const suffix = state.scoreMultiplier > 1 ? " (×2!)" : "";
-            addPopup(fish.x, fish.y - 10, `+${gained}${suffix}`, color);
-            addRipple(fish.x, fish.y, 46, "rgba(255, 209, 102, 0.8)");
+        const shielded = state.buffs.pufferShield > 0;
+        const stunned = puffers.length > 0 && !shielded;
+        const caught = new Set(stunned ? puffers : [...puffers, ...goldfish]);
+        state.fishes = state.fishes.filter((fish) => !caught.has(fish));
+        for (const fish of puffers) {
+            const angle = Math.hypot(fish.x - x, fish.y - y) > 1
+                ? Math.atan2(fish.y - y, fish.x - x)
+                : fish.angle;
+            state.pufferEffects.push({ fish, angle, shielded, life: 1 });
         }
 
-        // 維持池中魚群數量
-        while (state.fishes.length < 18) {
-            spawnFish(null, true);
+        if (stunned) {
+            state.caughtFish.pufferHits += 1;
+            poi.stunDuration = state.pufferStunSeconds + (state.scoreMultiplier > 1 ? 1 : 0);
+            poi.stunTimer = poi.stunDuration;
+            state.shake = 0.28;
+            for (const fish of goldfish) {
+                const angle = Math.hypot(fish.x - x, fish.y - y) > 1
+                    ? Math.atan2(fish.y - y, fish.x - x)
+                    : fish.angle;
+                fish.vx = Math.cos(angle) * fish.baseSpeed * 2.2;
+                fish.vy = Math.sin(angle) * fish.baseSpeed * 2.2;
+                fish.fleeTimer = 0.55;
+                fish.turnTimer = fish.fleeTimer;
+            }
+            addRipple(x, y, state.scoopRadius + 90, colors.warning, 2.8);
+            addPopup(x, y - state.scoopRadius - 16, `🐡 撈到河豚！左鍵鎖定 ${formatStunTime(poi.stunTimer)}`, colors.warning, 26);
+        } else {
+            scoreScoop(goldfish);
+            if (puffers.length > 0) {
+                const shieldLabelY = y - state.scoopRadius > 116 ? y - state.scoopRadius - 56 : y + state.scoopRadius + 54;
+                addPopup(x, shieldLabelY, "🛡️ 護膜擋下河豚！", colors.turquoise, 24);
+            }
         }
 
+        refillPond();
         updateHud();
-        if (state.durability <= 0) {
-            finishGame("paper_torn");
+    }
+
+    function scoreScoop(goldfish) {
+        const { x, y } = state.poi;
+        addRipple(x, y, state.scoopRadius + 24);
+        let scoopScore = 0;
+        for (const fish of goldfish) {
+            scoopScore += fish.spec.points * state.scoreMultiplier;
+            state.caughtFish[fish.type] += 1;
+            if (state.caughtFish.doubledFish) state.caughtFish.doubledFish[fish.type] += 1;
+            addRipple(fish.x, fish.y, 46, colors.gold);
+        }
+        state.score += scoopScore;
+
+        if (goldfish.length >= 2) {
+            state.poi.combo = true;
+            addRipple(x, y, state.scoopRadius + 92, colors.gold, 2.6);
+            addRipple(x, y, state.scoopRadius + 62, colors.amber, 1.8);
+            addPopup(x, y - state.scoopRadius - 16, `🔥 一網打盡 ×${goldfish.length}！`, colors.gold, 30);
+            addPopup(x, y + 12, `+${scoopScore}`, colors.gold, 24);
+        } else if (goldfish.length === 1) {
+            const [fish] = goldfish;
+            const color = fish.type === "koi" ? colors.gold : fish.type === "ranchu" ? colors.amber : colors.paper;
+            addPopup(fish.x, fish.y - 10, `+${scoopScore}`, color, 18);
         }
     }
 
@@ -465,21 +529,24 @@
             return -1;
         }
 
-        const clockDt = Math.max(0, (nowPerf - state.lastClockPerf) / 1000);
-        state.lastClockPerf = Math.max(state.lastClockPerf, nowPerf);
+        nowPerf = Math.max(state.lastClockPerf, nowPerf);
+        const clockDt = (nowPerf - state.lastClockPerf) / 1000;
+        state.lastClockPerf = nowPerf;
 
         const totalMs = state.accumulatedActiveMs + Math.max(0, nowPerf - state.segmentStartPerf);
         state.elapsedSeconds = Math.min(state.durationSeconds, totalMs / 1000);
 
-        state.buffs.waterproof = Math.max(0, state.buffs.waterproof - clockDt);
+        state.buffs.pufferShield = Math.max(0, state.buffs.pufferShield - clockDt);
         state.buffs.magnet = Math.max(0, state.buffs.magnet - clockDt);
         state.buffs.koiFrenzy = Math.max(0, state.buffs.koiFrenzy - clockDt);
         state.buffs.timeFreeze = Math.max(0, state.buffs.timeFreeze - clockDt);
+        state.poi.stunTimer = Math.max(0, state.poi.stunTimer - clockDt);
+        state.poi.scoopCooldown = Math.max(0, state.poi.scoopCooldown - clockDt);
 
         if (state.elapsedSeconds >= state.durationSeconds) {
             state.elapsedSeconds = state.durationSeconds;
             updateHud();
-            finishGame("time_up");
+            finishGame();
             return -1;
         }
 
@@ -499,7 +566,6 @@
     }
 
     function openPerkModal() {
-        freezeActiveClock(performance.now());
         state.paused = true;
         state.perkTriggersDone += 1;
         perkRoundLabel.textContent = `第 ${state.perkTriggersDone} / 3 次天賦抉擇`;
@@ -536,13 +602,16 @@
     }
 
     function applyPerk(perk) {
+        if (!state.paused) return;
         state.selectedPerks.push(perk.id);
 
         switch (perk.id) {
             case "waterproof":
-                state.durability = Math.min(state.maxDurability, state.durability + 35);
-                state.buffs.waterproof = 8;
-                addPopup(WIDTH / 2, HEIGHT / 2, "🛡️ 防水塗層啟動！耐久 +35", "#90e0ef");
+                state.poi.stunTimer = 0;
+                state.poi.blockedAnim = 0;
+                state.shake = 0;
+                state.buffs.pufferShield = 10;
+                addPopup(WIDTH / 2, HEIGHT / 2, "🛡️ 防刺護膜啟動！", colors.turquoise);
                 break;
             case "magnet":
                 state.buffs.magnet = 12;
@@ -561,8 +630,9 @@
                 break;
             case "all_in":
                 state.scoreMultiplier = 2;
-                state.durability = Math.max(5, Math.floor(state.durability / 2));
-                addPopup(WIDTH / 2, HEIGHT / 2, "🔥 孤注一擲！得分 ×2！", "#ff6b6b");
+                state.caughtFish.doubledFish = { red: 0, ranchu: 0, koi: 0 };
+                refillPond();
+                addPopup(WIDTH / 2, HEIGHT / 2, "🔥 孤注一擲！得分 ×2！", colors.warning);
                 break;
         }
 
@@ -574,41 +644,18 @@
         updateHud();
     }
 
-    // 遊戲主迴圈更新（simDt 限幅 0.05s 保物理穩定；clockDt 採真實經過時間）
-    function update(simDt, clockDt) {
-        // 1. 計算滑鼠移動水壓與紙網耗損（使用真實經過秒數避免低幀率誤判暴速）
-        const dx = state.poi.x - state.poi.prevX;
-        const dy = state.poi.y - state.poi.prevY;
-        const velocityDt = Math.max(0.016, clockDt);
-        const speed = Math.hypot(dx, dy) / velocityDt;
-        state.poi.speed = speed;
-        state.poi.prevX = state.poi.x;
-        state.poi.prevY = state.poi.y;
-        state.poi.scoopCooldown = Math.max(0, state.poi.scoopCooldown - clockDt);
+    // 遊戲主迴圈更新（simDt 限幅 0.05s 保持物理穩定）
+    function update(simDt) {
         state.poi.scoopAnim = Math.max(0, state.poi.scoopAnim - simDt * 4.5);
+        state.poi.blockedAnim = Math.max(0, state.poi.blockedAnim - simDt);
+        state.shake = Math.max(0, state.shake - simDt);
 
-        const safeSpeed = 280;
-        if (speed > safeSpeed && state.buffs.waterproof <= 0) {
-            const excess = (speed - safeSpeed) / 140;
-            state.poi.waterStress = Math.min(1, excess * 0.45);
-            state.durability = Math.max(0, state.durability - excess * 8.5 * Math.min(0.25, clockDt));
-            if (Math.random() < 0.25) {
-                addRipple(state.poi.x, state.poi.y, 26, "rgba(255, 130, 130, 0.55)");
-            }
-            if (state.durability <= 0) {
-                updateHud();
-                finishGame("paper_torn");
-                return;
-            }
-        } else {
-            state.poi.waterStress = Math.max(0, state.poi.waterStress - simDt * 3);
-        }
-
-        // 2. 更新魚群移動與夜市磁鐵吸力
+        // 更新魚群移動與夜市磁鐵吸力
         const speedScale = state.buffs.timeFreeze > 0 ? 0.5 : 1.0;
         for (let i = state.fishes.length - 1; i >= 0; i--) {
             const f = state.fishes[i];
             f.turnTimer -= simDt;
+            f.fleeTimer = Math.max(0, f.fleeTimer - simDt);
             if (f.turnTimer <= 0) {
                 f.turnTimer = randomRange(1.2, 3.0);
                 const turnDelta = randomRange(-0.9, 0.9);
@@ -617,12 +664,12 @@
                 f.vy = Math.sin(curAngle) * f.baseSpeed;
             }
 
-            // 夜市磁鐵效果：吸引範圍 210px 內的小紅魚與蘭壽
-            if (state.buffs.magnet > 0 && f.type !== "koi") {
+            // 受驚金魚先游離網框，磁鐵只會吸引小紅魚與蘭壽。
+            if (state.buffs.magnet > 0 && f.fleeTimer === 0 && (f.type === "red" || f.type === "ranchu")) {
                 const toPoiX = state.poi.x - f.x;
                 const toPoiY = state.poi.y - f.y;
                 const dist = Math.hypot(toPoiX, toPoiY);
-                if (dist > 6 && dist < 210) {
+                if (dist > 6 && dist < MAGNET_RADIUS) {
                     const pull = 220 * simDt;
                     f.x += (toPoiX / dist) * pull;
                     f.y += (toPoiY / dist) * pull;
@@ -641,12 +688,9 @@
             }
         }
 
-        const targetFishCount = state.buffs.koiFrenzy > 0 ? 22 : 18;
-        while (state.fishes.length < targetFishCount) {
-            spawnFish(null, true);
-        }
+        refillPond();
 
-        // 3. 更新水面光斑、漣漪與得分浮字
+        // 更新水面光斑、漣漪與浮字
         for (const c of state.caustics) {
             c.x = (c.x + c.vx * simDt + WIDTH) % WIDTH;
             c.y = (c.y + c.vy * simDt + HEIGHT) % HEIGHT;
@@ -654,15 +698,20 @@
         }
         for (let i = state.ripples.length - 1; i >= 0; i--) {
             const r = state.ripples[i];
-            r.r += 75 * simDt;
+            r.r += (55 + 35 * r.strength) * simDt;
             r.alpha -= 1.2 * simDt;
             if (r.alpha <= 0 || r.r >= r.maxRadius) state.ripples.splice(i, 1);
         }
         for (let i = state.popups.length - 1; i >= 0; i--) {
             const p = state.popups[i];
-            p.y -= 42 * simDt;
+            if (!reducedMotion.matches) p.y = Math.max(p.size + 12, p.y - 42 * simDt);
             p.life -= simDt * 1.1;
             if (p.life <= 0) state.popups.splice(i, 1);
+        }
+        for (let i = state.pufferEffects.length - 1; i >= 0; i--) {
+            const effect = state.pufferEffects[i];
+            effect.life -= simDt * 2.6;
+            if (effect.life <= 0) state.pufferEffects.splice(i, 1);
         }
 
         updateHud();
@@ -778,18 +827,119 @@
         ctx.restore();
     }
 
-    function drawPoi() {
-        const { x, y, scoopAnim, waterStress } = state.poi;
-        const r = state.scoopRadius * (1 - scoopAnim * 0.12);
-        const durRatio = Math.max(0, state.durability / Math.max(1, state.maxDurability));
-
+    function drawPufferfish(x, y, angle, r) {
         ctx.save();
         ctx.translate(x, y);
+        ctx.rotate(angle);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.48, 0, Math.PI * 2);
+        ctx.fillStyle = colors.warning;
+        ctx.save();
+        ctx.globalAlpha *= 0.18;
+        ctx.fill();
+        ctx.restore();
+        ctx.strokeStyle = colors.amber;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.7, 0);
+        ctx.lineTo(-r * 1.45, -r * 0.5);
+        ctx.lineTo(-r * 1.45, r * 0.5);
+        ctx.closePath();
+        ctx.fillStyle = colors.pine;
+        ctx.fill();
+
+        // 短刺與圓身輪廓在密集魚群中仍可辨識。
+        ctx.beginPath();
+        for (let i = 0; i < 24; i++) {
+            const theta = i * Math.PI / 12;
+            const spikeRadius = i % 2 === 0 ? r * 1.25 : r * 0.86;
+            const sx = Math.cos(theta) * spikeRadius;
+            const sy = Math.sin(theta) * spikeRadius;
+            if (i === 0) ctx.moveTo(sx, sy);
+            else ctx.lineTo(sx, sy);
+        }
+        ctx.closePath();
+        ctx.fillStyle = colors.amber;
+        ctx.fill();
+        ctx.strokeStyle = colors.ink;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.92, r * 0.83, 0, 0, Math.PI * 2);
+        ctx.fillStyle = colors.gold;
+        ctx.fill();
+        ctx.fillStyle = colors.pine;
+        ctx.fillRect(-r * 0.48, -r * 0.21, r * 0.23, r * 0.17);
+        ctx.fillRect(-r * 0.61, r * 0.11, r * 0.25, r * 0.17);
+        for (const sign of [-1, 1]) {
+            ctx.beginPath();
+            ctx.arc(r * 0.39, sign * r * 0.31, r * 0.23, 0, Math.PI * 2);
+            ctx.fillStyle = colors.paper;
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(r * 0.46, sign * r * 0.31, r * 0.11, 0, Math.PI * 2);
+            ctx.fillStyle = colors.ink;
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+
+    function drawPufferEffect(effect) {
+        const { fish, angle, shielded, life } = effect;
+        const progress = 1 - life;
+        let x = fish.x;
+        let y = fish.y;
+        let r = fish.spec.radius;
+        ctx.save();
+        ctx.globalAlpha = life;
+        if (!reducedMotion.matches) {
+            if (shielded) {
+                x += Math.cos(angle) * progress * 145;
+                y += Math.sin(angle) * progress * 145;
+            } else {
+                r *= 1 + progress * 0.62;
+                ctx.beginPath();
+                for (let i = 0; i < 10; i++) {
+                    const theta = angle + i * Math.PI / 5;
+                    const dx = Math.cos(theta);
+                    const dy = Math.sin(theta);
+                    const reach = r * 1.2 + progress * 37;
+                    ctx.moveTo(x + dx * reach, y + dy * reach);
+                    ctx.lineTo(x + dx * (reach + 11), y + dy * (reach + 11));
+                }
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = colors.warning;
+                ctx.stroke();
+            }
+        }
+        drawPufferfish(x, y, angle, r);
+        ctx.restore();
+    }
+
+    function drawPoi(labelScale) {
+        const { x, y, scoopAnim, combo, stunTimer, stunDuration, blockedAnim } = state.poi;
+        const locked = stunTimer > 0;
+        const shielded = state.buffs.pufferShield > 0;
+        const motion = !reducedMotion.matches;
+        const bounce = motion ? Math.sin(scoopAnim * Math.PI) * (combo ? 0.24 : 0.12) : 0;
+        const r = state.scoopRadius * (1 + bounce);
+        const shakeX = locked && motion ? Math.sin(blockedAnim * 110) * blockedAnim * 28 : 0;
+        const goldenFrame = (combo && scoopAnim > 0) || state.scoreMultiplier > 1;
+        let frameColor = goldenFrame ? colors.gold : colors.warning;
+        if (shielded) frameColor = colors.turquoise;
+        if (locked) frameColor = colors.warning;
+
+        ctx.save();
+        ctx.translate(x + shakeX, y);
 
         // 夜市磁鐵範圍圈
         if (state.buffs.magnet > 0) {
             ctx.beginPath();
-            ctx.arc(0, 0, 165, 0, Math.PI * 2);
+            ctx.arc(0, 0, MAGNET_RADIUS, 0, Math.PI * 2);
             ctx.strokeStyle = "rgba(144, 224, 239, 0.35)";
             ctx.setLineDash([8, 6]);
             ctx.lineWidth = 2;
@@ -800,55 +950,69 @@
         // 紙網握柄
         ctx.save();
         ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = "#ff4d6d";
+        ctx.fillStyle = frameColor;
         ctx.fillRect(r - 2, -5, 42, 10);
         ctx.restore();
 
         // 宣紙半透明網面
         ctx.beginPath();
         ctx.arc(0, 0, r, 0, Math.PI * 2);
-        if (state.buffs.waterproof > 0) {
-            ctx.fillStyle = "rgba(144, 224, 239, 0.42)";
-        } else if (waterStress > 0.2) {
-            ctx.fillStyle = "rgba(255, 160, 160, 0.42)";
-        } else {
-            ctx.fillStyle = `rgba(255, 255, 255, ${0.22 + durRatio * 0.26})`;
-        }
+        ctx.fillStyle = locked ? colors.sting : shielded ? colors.turquoise : colors.paper;
+        ctx.globalAlpha = locked ? 0.48 : 0.38;
         ctx.fill();
+        ctx.globalAlpha = 1;
 
-        // 耐久偏低時繪製紙面裂痕
-        if (durRatio < 0.6) {
-            ctx.strokeStyle = "rgba(10, 45, 70, 0.55)";
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(-r * 0.3, -r * 0.2);
-            ctx.lineTo(0, r * 0.05);
-            ctx.lineTo(r * 0.25, -r * 0.15);
-            if (durRatio < 0.3) {
-                ctx.moveTo(0, r * 0.05);
-                ctx.lineTo(-r * 0.15, r * 0.45);
-                ctx.moveTo(-r * 0.4, r * 0.1);
-                ctx.lineTo(r * 0.35, r * 0.25);
-            }
-            ctx.stroke();
-        }
-
-        // 外圍網框
         ctx.beginPath();
         ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.lineWidth = 4;
-        ctx.strokeStyle = state.scoreMultiplier > 1
-            ? "#ffd166"
-            : state.buffs.waterproof > 0
-                ? "#48cae4"
-                : "#ff4d6d";
+        ctx.lineWidth = combo && scoopAnim > 0 ? 5 : 4;
+        ctx.strokeStyle = frameColor;
         ctx.stroke();
 
+        if (locked) {
+            // 深色底圈與亮色進度弧保持秒數可讀。
+            const start = -Math.PI / 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, r + 8, 0, Math.PI * 2);
+            ctx.lineWidth = 8;
+            ctx.strokeStyle = colors.ink;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0, 0, r + 8, start, start + Math.PI * 2 * (stunTimer / stunDuration));
+            ctx.lineWidth = 5;
+            ctx.lineCap = "round";
+            ctx.strokeStyle = colors.sting;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(r * 0.17, -r * 0.75);
+            ctx.lineTo(-r * 0.28, -r * 0.34);
+            ctx.lineTo(r * 0.16, -r * 0.38);
+            ctx.lineTo(-r * 0.08, -r * 0.05);
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.textAlign = "center";
+            ctx.font = `bold ${20 * labelScale}px monospace`;
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = colors.ink;
+            ctx.fillStyle = colors.paper;
+            const label = formatStunTime(stunTimer);
+            const labelX = Math.max(26 * labelScale - x, Math.min(WIDTH - 26 * labelScale - x, 0));
+            ctx.strokeText(label, labelX, r * 0.55);
+            ctx.fillText(label, labelX, r * 0.55);
+        }
         ctx.restore();
     }
 
     function render() {
         drawBackground();
+        const motion = !reducedMotion.matches;
+        const labelScale = Math.max(1, WIDTH / Math.max(470, canvas.clientWidth));
+        ctx.save();
+        if (motion && state.shake > 0) {
+            const strength = state.shake * 33;
+            ctx.translate(Math.sin(state.shake * 120) * strength, Math.cos(state.shake * 95) * strength * 0.6);
+        }
 
         // 繪製水波紋
         for (const r of state.ripples) {
@@ -856,29 +1020,43 @@
             ctx.arc(r.x, r.y, r.r, 0, Math.PI * 2);
             ctx.strokeStyle = r.color;
             ctx.globalAlpha = Math.max(0, r.alpha);
-            ctx.lineWidth = 2;
+            ctx.lineWidth = 2 * r.strength;
             ctx.stroke();
             ctx.globalAlpha = 1;
         }
 
         for (const f of state.fishes) {
-            drawFish(f);
+            if (f.type === "puffer") {
+                const pulse = motion ? 1 + Math.sin(f.tailPhase * 0.25) * 0.075 : 1;
+                drawPufferfish(f.x, f.y, f.angle, f.spec.radius * pulse);
+            } else {
+                drawFish(f);
+            }
         }
 
+        for (const effect of state.pufferEffects) drawPufferEffect(effect);
+        ctx.restore();
+
         if (state.running) {
-            drawPoi();
+            drawPoi(labelScale);
         }
 
         // 得分與天賦浮字
         for (const p of state.popups) {
             ctx.save();
             ctx.globalAlpha = Math.max(0, p.life);
-            ctx.font = "bold 20px system-ui, -apple-system, sans-serif";
+            ctx.font = `bold ${p.size * labelScale}px system-ui, sans-serif`;
             ctx.textAlign = "center";
-            ctx.fillStyle = "rgba(0, 0, 0, 0.55)";
-            ctx.fillText(p.text, p.x + 1.5, p.y + 1.5);
+            ctx.strokeStyle = colors.ink;
+            ctx.lineJoin = "round";
+            ctx.lineWidth = 5;
+            const maxWidth = WIDTH - 32;
+            const halfWidth = Math.min(maxWidth, ctx.measureText(p.text).width) / 2 + 16;
+            const x = Math.max(halfWidth, Math.min(WIDTH - halfWidth, p.x));
+            const y = Math.max(p.size * labelScale + 8, Math.min(HEIGHT - 16, p.y));
+            ctx.strokeText(p.text, x, y, maxWidth);
             ctx.fillStyle = p.color;
-            ctx.fillText(p.text, p.x, p.y);
+            ctx.fillText(p.text, x, y, maxWidth);
             ctx.restore();
         }
     }
@@ -891,7 +1069,7 @@
         if (!state.paused) {
             const clockDt = syncActiveClock(now);
             if (clockDt >= 0) {
-                update(simDt, clockDt);
+                update(simDt);
             }
         }
         render();
@@ -943,20 +1121,28 @@
             state.maxAttempts = data.maxAttempts;
 
             if (data.stats) {
-                state.maxDurability = data.stats.maxDurability;
+                state.pufferStunSeconds = data.stats.pufferStunSeconds;
                 state.scoopRadius = data.stats.scoopRadius;
                 state.luckBonusPercent = data.stats.luckBonusPercent;
             }
 
-            state.durability = state.maxDurability;
             state.elapsedSeconds = 0;
             state.accumulatedActiveMs = 0;
             state.perkTriggersDone = 0;
             state.score = 0;
             state.scoreMultiplier = 1;
-            state.caughtFish = { red: 0, ranchu: 0, koi: 0 };
+            state.caughtFish = { red: 0, ranchu: 0, koi: 0, pufferHits: 0 };
             state.selectedPerks = [];
-            state.buffs = { waterproof: 0, magnet: 0, koiFrenzy: 0, timeFreeze: 0 };
+            state.buffs = { pufferShield: 0, magnet: 0, koiFrenzy: 0, timeFreeze: 0 };
+            state.poi.scoopAnim = 0;
+            state.poi.scoopCooldown = 0;
+            state.poi.combo = false;
+            state.poi.stunTimer = 0;
+            state.poi.stunDuration = 0;
+            state.poi.blockedAnim = 0;
+            state.shake = 0;
+            state.fishes = [];
+            state.pufferEffects = [];
             state.ripples = [];
             state.popups = [];
             state.running = true;
@@ -969,7 +1155,7 @@
             resultOverlay.classList.add("d-none");
             resultOverlay.classList.remove("d-flex");
 
-            seedInitialPond();
+            refillPond(false);
             updateHud();
             const startNow = performance.now();
             resumeActiveClock(startNow);
@@ -1000,21 +1186,23 @@
     }
 
     // 結算送出至後端防作弊驗算
-    async function finishGame(endReason) {
+    async function finishGame() {
         if (state.submitting) return;
         stopWatchdog();
         freezeActiveClock(performance.now());
         state.running = false;
         state.paused = false;
         state.submitting = true;
+        state.poi.stunTimer = 0;
+        updateHud();
         render();
 
-        resultTitle.textContent = endReason === "paper_torn" ? "紙網破掉了！本局提前結束" : "時間到！本局結算";
+        resultTitle.textContent = "時間到！本局結算";
         resultBadge.className = "badge bg-secondary mb-2 px-3 py-2";
         resultBadge.textContent = "正在送交後端進行防作弊分數驗算...";
         resultMessage.textContent = "";
         resultScore.textContent = `${state.score} 分`;
-        resultBreakdown.textContent = `小紅魚 ${state.caughtFish.red} 尾 ・ 蘭壽 ${state.caughtFish.ranchu} 尾 ・ 高分錦鯉 ${state.caughtFish.koi} 尾`;
+        resultBreakdown.textContent = `小紅魚 ${state.caughtFish.red} 尾 ・ 蘭壽 ${state.caughtFish.ranchu} 尾 ・ 高分錦鯉 ${state.caughtFish.koi} 尾 ・ 觸碰河豚 ${state.caughtFish.pufferHits} 次`;
 
         const perkNames = state.selectedPerks
             .map((id) => PERK_POOL.find((p) => p.id === id)?.name || id);
@@ -1030,8 +1218,8 @@
             const payload = {
                 sessionId: state.sessionId,
                 reportedScore: state.score,
-                playedSeconds: Number(state.elapsedSeconds.toFixed(2)),
-                endReason,
+                playedSeconds: state.elapsedSeconds,
+                endReason: "time_up",
                 caughtFish: state.caughtFish,
                 selectedPerks: state.selectedPerks
             };
@@ -1163,7 +1351,7 @@
     btnPlayAgain?.addEventListener("click", startNewRound);
     btnRefreshLeaderboard?.addEventListener("click", refreshLeaderboard);
 
-    // 初始先繪製靜態水池背景與游動金魚作為預覽
-    seedInitialPond();
+    // 初始先繪製靜態魚池作為預覽
+    refillPond(false);
     render();
 })();

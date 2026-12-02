@@ -41,7 +41,7 @@
 <div class="row g-4">
     <!-- 左側主任務區：HUD + HTML5 Canvas 遊戲區 + 裝備摘要 -->
     <div class="col-xl-8">
-        <!-- 即時核心 HUD（手機與桌面皆優先顯示倒數、分數與耐久） -->
+        <!-- 即時核心 HUD 顯示倒數、分數與紙網狀態 -->
         <div class="card border-0 shadow-sm mb-3">
             <div class="card-body py-3">
                 <div class="row g-3 align-items-center">
@@ -58,13 +58,13 @@
                     </div>
                     <div class="col-12 col-md-6">
                         <div class="d-flex justify-content-between small mb-1 gap-2">
-                            <span class="text-muted fw-semibold">紙網耐久度</span>
-                            <span class="fw-bold nk-tabular" id="hudDurabilityText">@Model.PlayerStats.MaxDurability / @Model.PlayerStats.MaxDurability</span>
+                            <span class="text-muted fw-semibold">紙網狀態</span>
+                            <span class="fw-bold text-success nk-tabular text-end" id="hudPoiStatus">可下網（左鍵一網多撈）</span>
                         </div>
-                        <div class="progress" style="height: 14px;">
-                            <div id="hudDurabilityBar" class="progress-bar bg-success" role="progressbar" style="width: 100%"
-                                 aria-label="紙網耐久度" aria-valuenow="@Model.PlayerStats.MaxDurability" aria-valuemin="0" aria-valuemax="@Model.PlayerStats.MaxDurability"></div>
+                        <div class="progress game-poi-progress" aria-hidden="true">
+                            <div id="hudPoiBar" class="progress-bar bg-success"></div>
                         </div>
+                        <span id="hudPoiAnnouncement" class="visually-hidden" aria-live="polite" aria-atomic="true"></span>
                     </div>
                 </div>
 
@@ -73,6 +73,7 @@
                         <span>🐟 小紅魚(10)：<strong id="hudRedCount">0</strong></span>
                         <span>🐠 蘭壽(30)：<strong id="hudRanchuCount">0</strong></span>
                         <span>🎏 錦鯉(80)：<strong id="hudKoiCount">0</strong></span>
+                        <span><span aria-hidden="true">🐡</span> 觸碰河豚：<strong id="hudPufferCount">0</strong></span>
                     </div>
                     <div id="hudActiveBuffs" class="d-flex flex-wrap gap-1" aria-live="polite"></div>
                 </div>
@@ -84,7 +85,7 @@
              id="goldfishApp"
              data-slot-id="@Model.Slot.Id"
              data-can-start="@Model.CanStartGame.ToString().ToLowerInvariant()"
-             data-max-durability="@Model.PlayerStats.MaxDurability"
+             data-puffer-stun-seconds="@Model.PlayerStats.PufferStunSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture)"
              data-scoop-radius="@Model.PlayerStats.ScoopRadius"
              data-luck-bonus="@Model.PlayerStats.LuckBonusPercent"
              data-start-url="@Url.Action("StartSession", "Game")"
@@ -101,8 +102,8 @@
                     <div class="badge bg-danger mb-2 px-3 py-2">60 秒肉鴿撈金魚競賽</div>
                     <h2 id="startOverlayTitle" class="h4 fw-bold mb-2">準備好下網了嗎？</h2>
                     <ul class="text-start small text-secondary mb-3 ps-3">
-                        <li class="mb-1"><strong>滑鼠／觸控移動</strong>操控紙網，<strong>點擊</strong>撈取網框內的金魚。</li>
-                        <li class="mb-1"><strong>水壓與魚重</strong>：移動過快承受水壓扣耐久；大魚分數高但耗損多，歸零即結束。</li>
+                        <li class="mb-1"><strong>左鍵一網多撈</strong>。移動紙網後按左鍵，或直接點按水面，一次撈起網內所有金魚。</li>
+                        <li class="mb-1"><strong>小心河豚</strong>。碰到河豚會驚走同網的金魚，且短暫鎖定左鍵與觸控撈取。</li>
                         <li class="mb-1"><strong>肉鴿三選一</strong>：每 <strong>15 秒</strong>暫停並彈出三張隨機天賦卡（可用滑鼠點擊或按鍵盤 <code>1</code> / <code>2</code> / <code>3</code>）。</li>
                         <li><strong>防作弊驗算</strong>：開局核發唯一 <code>SessionId</code>，結算由後端驗算時長與魚種分數。</li>
                     </ul>
@@ -174,8 +175,8 @@
                 <div class="row align-items-center g-2 small">
                     <div class="col-lg-7 d-flex flex-wrap gap-3 nk-tabular">
                         <span>
-                            📜 <strong>加厚宣紙 Lv.@Model.PlayerStats.PaperLevel</strong>
-                            <span class="text-muted">(@Model.PlayerStats.MaxDurability 耐久)</span>
+                            📜 <strong>防刺厚紙 Lv.@Model.PlayerStats.PaperLevel</strong>
+                            <span class="text-muted">(@WebApp.Services.GameRules.FormatStatValue(UpgradeType.ThickenedPaper, Model.PlayerStats.PaperLevel))</span>
                         </span>
                         <span>
                             ⭕ <strong>特大網框 Lv.@Model.PlayerStats.NetFrameLevel</strong>

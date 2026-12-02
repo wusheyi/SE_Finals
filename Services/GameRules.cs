@@ -43,8 +43,8 @@ public static class GameRules
         };
     }
 
-    /// <summary>紙網初始耐久度上限（基礎 100，每級 +20）</summary>
-    public static int GetMaxDurability(int paperLevel) => 100 + Math.Clamp(paperLevel, 0, MaxUpgradeLevel) * 20;
+    /// <summary>河豚麻痺的基礎秒數（3.0 秒，每級減少 0.35 秒）</summary>
+    public static decimal GetPufferStunSeconds(int paperLevel) => 3.0m - Math.Clamp(paperLevel, 0, MaxUpgradeLevel) * 0.35m;
 
     /// <summary>紙網撈取判定半徑 px（基礎 34，每級 +5）</summary>
     public static int GetScoopRadius(int netFrameLevel) => 34 + Math.Clamp(netFrameLevel, 0, MaxUpgradeLevel) * 5;
@@ -56,9 +56,9 @@ public static class GameRules
         type switch
         {
             UpgradeType.ThickenedPaper => (
-                "加厚宣紙",
-                "提升紙網初始耐久度上限",
-                "採用高韌性手工宣紙強化網面，每升 1 級增加 +20 最大耐久度，抵抗水壓與大魚掙扎更持久。",
+                "防刺厚紙",
+                "縮短河豚造成的左鍵鎖定時間",
+                "每升 1 級，河豚麻痺縮短 0.35 秒。基礎鎖定 3.0 秒，滿級縮短至 1.25 秒。",
                 "📜"
             ),
             UpgradeType.LargeNetFrame => (
@@ -78,7 +78,7 @@ public static class GameRules
 
     public static string FormatStatValue(UpgradeType type, int level) => type switch
     {
-        UpgradeType.ThickenedPaper => $"{GetMaxDurability(level)} 耐久",
+        UpgradeType.ThickenedPaper => $"{GetPufferStunSeconds(level):0.0#} 秒鎖定",
         UpgradeType.LargeNetFrame => $"{GetScoopRadius(level)} px 半徑",
         UpgradeType.LuckyCat => $"+{GetLuckBonusPercent(level)}% 幸運加成",
         _ => level.ToString()

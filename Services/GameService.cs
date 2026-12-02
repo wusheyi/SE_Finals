@@ -341,9 +341,9 @@ public class GameService(ApplicationDbContext context, IShopService shopService)
     {
         verifiedScore = 0;
 
-        if (caught.Red < 0 || caught.Ranchu < 0 || caught.Koi < 0)
+        if (caught.Red < 0 || caught.Ranchu < 0 || caught.Koi < 0 || caught.PufferHits < 0)
         {
-            return "魚種撈獲數量不可為負值。";
+            return "撈獲數量與觸碰河豚次數不可為負值。";
         }
 
         if (request.ReportedScore < 0)
@@ -351,9 +351,20 @@ public class GameService(ApplicationDbContext context, IShopService shopService)
             return "回報分數不可為負值。";
         }
 
-        if (request.PlayedSeconds < 0 || request.PlayedSeconds > GameRules.RoundDurationSeconds + 2.5)
+        if (request.EndReason != "time_up")
         {
-            return $"遊玩時長異常（{request.PlayedSeconds:F1} 秒超出單局 60 秒上限）。";
+            return "單局只接受時間到的結算結果。";
+        }
+
+        var totalCaught = (long)caught.Red + caught.Ranchu + caught.Koi;
+        if (totalCaught > 4 && serverElapsed < 2.0)
+        {
+            return "遊玩時間過短卻撈獲大量金魚，疑似加速或偽造封包。";
+        }
+
+        if (request.PlayedSeconds != GameRules.RoundDurationSeconds)
+        {
+            return $"遊玩時長異常（回報 {request.PlayedSeconds:F1} 秒，每局須打滿 {GameRules.RoundDurationSeconds} 秒）。";
         }
 
         if (serverElapsed > 240.0)
@@ -364,12 +375,6 @@ public class GameService(ApplicationDbContext context, IShopService shopService)
         if (request.PlayedSeconds > serverElapsed + 3.0)
         {
             return $"回報遊玩時間（{request.PlayedSeconds:F1} 秒）大於伺服器實際經過時間（{serverElapsed:F1} 秒）。";
-        }
-
-        var totalCaught = caught.Red + caught.Ranchu + caught.Koi;
-        if (totalCaught > 4 && serverElapsed < 2.0)
-        {
-            return "遊玩時間過短卻撈獲大量金魚，疑似加速或偽造封包。";
         }
 
         if (perks.Count > GameRules.MaxPerksPerRound)
@@ -390,45 +395,51 @@ public class GameService(ApplicationDbContext context, IShopService shopService)
             return $"依遊玩時長（{request.PlayedSeconds:F1} 秒）最多僅能觸發 {maxPerksByTime} 次天賦，封包卻回報 {perks.Count} 個。";
         }
 
-        var effectiveSeconds = Math.Max(1.0, request.PlayedSeconds);
-        var maxPlausibleFish = (int)Math.Ceiling(effectiveSeconds * 2.6) + 6;
+        var effectiveSeconds = request.PlayedSeconds;
+        var maxPlausibleFish = (int)Math.Ceiling(effectiveSeconds * 8.0) + 15;
         if (totalCaught > maxPlausibleFish)
         {
             return $"撈魚總數（{totalCaught} 尾）超過物理合理上限（{maxPlausibleFish} 尾）。";
         }
 
         var hasKoiFrenzy = perks.Any(p => p.Equals("koi_frenzy", StringComparison.OrdinalIgnoreCase));
-        var maxPlausibleKoi = (int)Math.Ceiling(effectiveSeconds * (hasKoiFrenzy ? 0.65 : 0.35))
-            + 4
+        var maxPlausibleKoi = (int)Math.Ceiling(effectiveSeconds * (hasKoiFrenzy ? 1.4 : 0.75))
+            + 6
             + session.LuckyCatLevelSnapshot;
         if (caught.Koi > maxPlausibleKoi)
         {
             return $"高分錦鯉撈獲數（{caught.Koi} 尾）超過該局生成合理上限（{maxPlausibleKoi} 尾）。";
         }
 
-        var baseScore = caught.Red * GameRules.RedFishPoints
-            + caught.Ranchu * GameRules.RanchuFishPoints
-            + caught.Koi * GameRules.KoiFishPoints;
-
-        var hasAllIn = perks.Any(p => p.Equals("all_in", StringComparison.OrdinalIgnoreCase));
-        var maxAllowedScore = hasAllIn ? baseScore * 2 : baseScore;
-
-        if (request.ReportedScore > maxAllowedScore)
+        var allInCount = perks.Count(p => p.Equals("all_in", StringComparison.OrdinalIgnoreCase));
+        if (allInCount > 1)
         {
-            return $"回報分數（{request.ReportedScore} 分）高於重算理論上限（{maxAllowedScore} 分）。";
+            return "孤注一擲每局只能選擇一次。";
         }
 
-        if (!hasAllIn && request.ReportedScore != baseScore)
+        var expectedScore = CalculateFishScore(caught);
+        if (caught.DoubledFish is { } doubled)
         {
-            return $"未選取倍率天賦，但回報分數（{request.ReportedScore}）與魚種明細加總（{baseScore}）不符。";
+            if (allInCount == 0
+                || doubled.Red < 0 || doubled.Red > caught.Red
+                || doubled.Ranchu < 0 || doubled.Ranchu > caught.Ranchu
+                || doubled.Koi < 0 || doubled.Koi > caught.Koi)
+            {
+                return "孤注一擲的加倍魚種明細與本局撈獲紀錄不符。";
+            }
+
+            expectedScore += CalculateFishScore(doubled);
         }
 
-        if (hasAllIn && request.ReportedScore < baseScore)
+        if (request.ReportedScore != expectedScore)
         {
-            return $"回報分數（{request.ReportedScore}）低於基礎魚種加總（{baseScore}），資料不一致。";
+            return $"回報分數（{request.ReportedScore} 分）與魚種及倍率明細重算結果（{expectedScore} 分）不符。";
         }
 
-        verifiedScore = Math.Min(request.ReportedScore, maxAllowedScore);
+        verifiedScore = expectedScore;
         return null;
     }
+
+    private static int CalculateFishScore(ScoringFishBreakdown fish) =>
+        fish.Red * GameRules.RedFishPoints + fish.Ranchu * GameRules.RanchuFishPoints + fish.Koi * GameRules.KoiFishPoints;
 }
