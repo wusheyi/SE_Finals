@@ -70,6 +70,13 @@ public class AccountController(IAuthService authService) : Controller
         return RedirectToLocal(returnUrl);
     }
 
+    [HttpGet]
+    public IActionResult AccessDenied()
+    {
+        TempData["ErrorMessage"] = "此功能僅限「場地管理員」存取，請使用右上角「切換測試帳號」切換至 ADMIN001。";
+        return RedirectToAction("Index", "Home");
+    }
+
     private Task SignInUserAsync(User user)
     {
         var principal = authService.CreateClaimsPrincipal(user);

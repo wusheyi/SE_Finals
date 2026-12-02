@@ -35,6 +35,13 @@
                             <a class="nav-link @(ViewContext.RouteData.Values["controller"]?.ToString() == "Shop" ? "active fw-semibold" : "")"
                                asp-controller="Shop" asp-action="Index">裝備整備室</a>
                         </li>
+                        @if (User.IsInRole(nameof(UserRole.Admin)))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-warning fw-semibold @(ViewContext.RouteData.Values["controller"]?.ToString() == "Admin" ? "active" : "")"
+                                   asp-controller="Admin" asp-action="Index">🛠️ 管理員後台 &amp; Demo 控制台</a>
+                            </li>
+                        }
                     </ul>
 
                     @await Component.InvokeAsync("DemoAccountSwitcher")

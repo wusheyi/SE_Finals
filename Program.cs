@@ -17,7 +17,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     .AddCookie(options =>
     {
         options.LoginPath = "/Account/Login";
-        options.AccessDeniedPath = "/Account/Login";
+        options.AccessDeniedPath = "/Account/AccessDenied";
         options.Cookie.Name = "NkustGoldfishAuth";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
     });
@@ -28,6 +28,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IVenueService, VenueService>();
 builder.Services.AddScoped<IShopService, ShopService>();
 builder.Services.AddScoped<IGameService, GameService>();
+builder.Services.AddScoped<IVenueSettlementService, VenueSettlementService>();
 
 var app = builder.Build();
 

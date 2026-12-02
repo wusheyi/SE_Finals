@@ -31,6 +31,10 @@ body {
     background: linear-gradient(135deg, #1b263b 0%, #2b4c7e 55%, #c8553d 100%);
 }
 
+.admin-banner {
+    background: linear-gradient(135deg, #141e30 0%, #243b55 65%, #3a506b 100%);
+}
+
 .stat-glass {
     background: rgba(255, 255, 255, 0.14);
     border: 1px solid rgba(255, 255, 255, 0.22);

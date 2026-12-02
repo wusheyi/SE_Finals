@@ -351,5 +351,93 @@ public static class DbInitializer
             );
             await context.SaveChangesAsync();
         }
+
+        // 4. 補齊額外 2 位學生帳號與示範競賽成績，讓第三階段結算能立即展現「正取 + 候補 1/2 + 第 4 名陪跑補償」
+        var extraStudents = new (string Id, string Name)[]
+        {
+            ("C112156003", "陳建宏"),
+            ("C112156004", "張詩涵")
+        };
+
+        var addedExtra = false;
+        foreach (var (studentId, displayName) in extraStudents)
+        {
+            if (!await context.Users.AnyAsync(u => u.StudentId == studentId))
+            {
+                var student = new User
+                {
+                    StudentId = studentId,
+                    DisplayName = displayName,
+                    Role = UserRole.Student,
+                    CampusCoins = 500,
+                    CreditScore = 100
+                };
+                student.PasswordHash = passwordHasher.HashPassword(student, "123456");
+                context.Users.Add(student);
+                await context.SaveChangesAsync();
+
+                foreach (var upgradeType in Enum.GetValues<UpgradeType>())
+                {
+                    context.UserUpgrades.Add(new UserUpgrade
+                    {
+                        UserId = student.Id,
+                        UpgradeType = upgradeType,
+                        Level = 0
+                    });
+                }
+                await context.SaveChangesAsync();
+                addedExtra = true;
+            }
+        }
+
+        if (addedExtra)
+        {
+            // 為「建工羽球場 A 場」的限時競賽場次補上示範參賽分數，方便 Demo 一鍵結算展示完整四名次
+            var demoCompSlot = await context.VenueSlots
+                .Include(s => s.Venue)
+                .Include(s => s.Registrations)
+                .FirstOrDefaultAsync(s => s.Status == SlotStatus.CompetitionActive && s.Venue != null && s.Venue.Name.Contains("建工羽球場 A 場"));
+
+            if (demoCompSlot is not null)
+            {
+                var s2 = await context.Users.FirstOrDefaultAsync(u => u.StudentId == "C112156002");
+                var s3 = await context.Users.FirstOrDefaultAsync(u => u.StudentId == "C112156003");
+                var s4 = await context.Users.FirstOrDefaultAsync(u => u.StudentId == "C112156004");
+
+                if (s2 is not null)
+                {
+                    var r2 = demoCompSlot.Registrations.FirstOrDefault(r => r.UserId == s2.Id);
+                    if (r2 is not null && r2.AttemptsUsed == 0)
+                    {
+                        r2.BestScore = 240;
+                        r2.AttemptsUsed = 1;
+                    }
+                }
+
+                if (s3 is not null && !demoCompSlot.Registrations.Any(r => r.UserId == s3.Id))
+                {
+                    context.Registrations.Add(new Registration
+                    {
+                        VenueSlotId = demoCompSlot.Id,
+                        UserId = s3.Id,
+                        BestScore = 180,
+                        AttemptsUsed = 1
+                    });
+                }
+
+                if (s4 is not null && !demoCompSlot.Registrations.Any(r => r.UserId == s4.Id))
+                {
+                    context.Registrations.Add(new Registration
+                    {
+                        VenueSlotId = demoCompSlot.Id,
+                        UserId = s4.Id,
+                        BestScore = 90,
+                        AttemptsUsed = 1
+                    });
+                }
+
+                await context.SaveChangesAsync();
+            }
+        }
     }
 }

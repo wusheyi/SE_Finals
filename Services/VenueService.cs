@@ -140,6 +140,7 @@ public class VenueService(ApplicationDbContext context) : IVenueService
         var query = context.VenueSlots
             .AsNoTracking()
             .Include(s => s.Venue)
+            .Include(s => s.WinnerUser)
             .Include(s => s.Registrations)
             .Where(s => s.Venue != null && s.Venue.IsActive);
 
@@ -191,7 +192,14 @@ public class VenueService(ApplicationDbContext context) : IVenueService
                 : 0,
             CurrentUserAttemptsUsed = currentUserId.HasValue
                 ? s.Registrations.Where(r => r.UserId == currentUserId.Value).Select(r => r.AttemptsUsed).FirstOrDefault()
-                : 0
+                : 0,
+            CurrentUserResult = currentUserId.HasValue
+                ? s.Registrations.Where(r => r.UserId == currentUserId.Value).Select(r => (RegistrationResult?)r.Result).FirstOrDefault()
+                : null,
+            CurrentUserWaitlistOrder = currentUserId.HasValue
+                ? s.Registrations.Where(r => r.UserId == currentUserId.Value).Select(r => r.WaitlistOrder).FirstOrDefault()
+                : null,
+            WinnerDisplayName = s.WinnerUser != null ? s.WinnerUser.DisplayName : null
         }).ToListAsync();
 
         return items;

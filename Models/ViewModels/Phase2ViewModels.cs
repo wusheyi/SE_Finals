@@ -41,6 +41,9 @@ public class LeaderboardEntryViewModel
     public int BestScore { get; set; }
     public int AttemptsUsed { get; set; }
     public bool IsCurrentUser { get; set; }
+    public RegistrationResult Result { get; set; }
+    public int? WaitlistOrder { get; set; }
+    public bool IsCheckedIn { get; set; }
     public string ProjectedOutcome { get; set; } = string.Empty;
 }
 

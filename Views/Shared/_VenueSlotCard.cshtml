@@ -121,9 +121,26 @@
             }
             else
             {
-                <button type="button" class="btn btn-outline-secondary w-100" disabled>
-                    @Model.Status.ToDisplayName()
-                </button>
+                <div class="d-flex flex-column gap-2">
+                    @if (!string.IsNullOrEmpty(Model.WinnerDisplayName))
+                    {
+                        <div class="small text-center fw-semibold text-success">
+                            正取借用人：@Model.WinnerDisplayName
+                        </div>
+                    }
+                    @if (Model.CurrentUserResult.HasValue && Model.CurrentUserResult != RegistrationResult.Registered)
+                    {
+                        <div class="text-center">
+                            <span class="badge @Model.CurrentUserResult.Value.ToBadgeClass()">
+                                我的結果：@Model.CurrentUserResult.Value.ToDisplayName(Model.CurrentUserWaitlistOrder)
+                            </span>
+                        </div>
+                    }
+                    <a class="btn btn-outline-primary w-100"
+                       asp-controller="Game" asp-action="Leaderboard" asp-route-slotId="@Model.SlotId">
+                        查看結算排行榜（@Model.Status.ToDisplayName()）
+                    </a>
+                </div>
             }
         </div>
     </div>

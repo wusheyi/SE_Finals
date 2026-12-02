@@ -53,16 +53,19 @@
                 }
                 else
                 {
+                    var isSettledOrLater = Model.Slot.Status is SlotStatus.Settled or SlotStatus.CheckedIn or SlotStatus.NoShow;
                     @foreach (var entry in Model.Entries)
                     {
-                        var outcomeClass = entry.BestScore <= 0
-                            ? "bg-secondary"
-                            : entry.Rank switch
-                            {
-                                1 => "bg-success",
-                                2 or 3 => "bg-info text-dark",
-                                _ => "bg-warning text-dark"
-                            };
+                        var outcomeClass = isSettledOrLater
+                            ? (entry.IsCheckedIn ? "bg-success" : entry.Result.ToBadgeClass())
+                            : (entry.AttemptsUsed == 0
+                                ? "bg-secondary"
+                                : entry.Rank switch
+                                {
+                                    1 => "bg-success",
+                                    2 or 3 => "bg-info text-dark",
+                                    _ => "bg-warning text-dark"
+                                });
                         <tr class="@(entry.IsCurrentUser ? "table-warning" : "")">
                             <td class="ps-4 fw-bold fs-5">
                                 @(entry.Rank switch { 1 => "🥇 1", 2 => "🥈 2", 3 => "🥉 3", _ => entry.Rank.ToString() })

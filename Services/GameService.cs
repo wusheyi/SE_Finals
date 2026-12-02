@@ -86,6 +86,12 @@ public class GameService(ApplicationDbContext context, IShopService shopService)
 
     public async Task<IReadOnlyList<LeaderboardEntryViewModel>> GetLeaderboardAsync(int slotId, int? currentUserId)
     {
+        var slotStatus = await context.VenueSlots
+            .AsNoTracking()
+            .Where(s => s.Id == slotId)
+            .Select(s => s.Status)
+            .FirstOrDefaultAsync();
+
         var regs = await context.Registrations
             .AsNoTracking()
             .Include(r => r.User)
@@ -95,20 +101,31 @@ public class GameService(ApplicationDbContext context, IShopService shopService)
             .ThenBy(r => r.RegisteredAt)
             .ToListAsync();
 
+        var isSettledOrLater = slotStatus is SlotStatus.Settled or SlotStatus.CheckedIn or SlotStatus.NoShow;
         var result = new List<LeaderboardEntryViewModel>(regs.Count);
         for (var i = 0; i < regs.Count; i++)
         {
             var r = regs[i];
             var rank = i + 1;
-            var projectedOutcome = r.BestScore <= 0
-                ? "尚未完成競賽"
-                : rank switch
-                {
-                    1 => "暫列正取（第 1 名）",
-                    2 => "暫列候補第 1 順位",
-                    3 => "暫列候補第 2 順位",
-                    _ => "預計發放信用幣陪跑補償"
-                };
+            string outcome;
+            if (isSettledOrLater)
+            {
+                outcome = r.IsCheckedIn
+                    ? "已準時報到核銷（+150 信用幣）"
+                    : r.Result.ToDisplayName(r.WaitlistOrder);
+            }
+            else
+            {
+                outcome = r.AttemptsUsed == 0
+                    ? "尚未完成競賽"
+                    : rank switch
+                    {
+                        1 => "暫列正取（第 1 名）",
+                        2 => "暫列候補第 1 順位",
+                        3 => "暫列候補第 2 順位",
+                        _ => "預計發放信用幣陪跑補償"
+                    };
+            }
 
             result.Add(new LeaderboardEntryViewModel
             {
@@ -119,7 +136,10 @@ public class GameService(ApplicationDbContext context, IShopService shopService)
                 BestScore = r.BestScore,
                 AttemptsUsed = r.AttemptsUsed,
                 IsCurrentUser = currentUserId.HasValue && r.UserId == currentUserId.Value,
-                ProjectedOutcome = projectedOutcome
+                Result = r.Result,
+                WaitlistOrder = r.WaitlistOrder,
+                IsCheckedIn = r.IsCheckedIn,
+                ProjectedOutcome = outcome
             });
         }
 

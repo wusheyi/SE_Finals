@@ -44,6 +44,9 @@ public class VenueSlotCardViewModel
     public bool IsCurrentUserRegistered { get; set; }
     public int CurrentUserBestScore { get; set; }
     public int CurrentUserAttemptsUsed { get; set; }
+    public RegistrationResult? CurrentUserResult { get; set; }
+    public int? CurrentUserWaitlistOrder { get; set; }
+    public string? WinnerDisplayName { get; set; }
 }
 
 public class VenueListViewModel

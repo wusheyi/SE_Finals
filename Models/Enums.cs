@@ -51,7 +51,8 @@ public enum RegistrationResult
     Registered = 0,
     Winner = 1,
     Waitlisted = 2,
-    Compensated = 3
+    Compensated = 3,
+    NoShow = 4
 }
 
 /// <summary>局外強化裝備類型</summary>
@@ -114,5 +115,25 @@ public static class EnumDisplayHelper
         UserRole.Club => "社團",
         UserRole.Admin => "場地管理員",
         _ => role.ToString()
+    };
+
+    public static string ToDisplayName(this RegistrationResult result, int? waitlistOrder = null) => result switch
+    {
+        RegistrationResult.Registered => "已登記參賽",
+        RegistrationResult.Winner => "已中籤（正取）",
+        RegistrationResult.Waitlisted => waitlistOrder.HasValue ? $"候補第 {waitlistOrder.Value} 順位" : "候補名單",
+        RegistrationResult.Compensated => "陪跑補償（+100 信用幣）",
+        RegistrationResult.NoShow => "放鳥失格（已扣分停權）",
+        _ => result.ToString()
+    };
+
+    public static string ToBadgeClass(this RegistrationResult result) => result switch
+    {
+        RegistrationResult.Registered => "bg-secondary",
+        RegistrationResult.Winner => "bg-success",
+        RegistrationResult.Waitlisted => "bg-info text-dark",
+        RegistrationResult.Compensated => "bg-warning text-dark",
+        RegistrationResult.NoShow => "bg-danger",
+        _ => "bg-secondary"
     };
 }
