@@ -26,6 +26,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IVenueService, VenueService>();
+builder.Services.AddScoped<IShopService, ShopService>();
+builder.Services.AddScoped<IGameService, GameService>();
 
 var app = builder.Build();
 

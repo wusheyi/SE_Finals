@@ -27,22 +27,82 @@ body {
     background: linear-gradient(135deg, #0b2d4d 0%, #174e7f 60%, #b8442a 100%);
 }
 
+.shop-banner {
+    background: linear-gradient(135deg, #1b263b 0%, #2b4c7e 55%, #c8553d 100%);
+}
+
 .stat-glass {
     background: rgba(255, 255, 255, 0.14);
     border: 1px solid rgba(255, 255, 255, 0.22);
     backdrop-filter: blur(4px);
 }
 
-.venue-slot-card {
+.venue-slot-card,
+.upgrade-card {
     transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
-.venue-slot-card:hover {
+.venue-slot-card:hover,
+.upgrade-card:hover {
     transform: translateY(-3px);
     box-shadow: 0 0.5rem 1.25rem rgba(13, 59, 102, 0.12) !important;
+}
+
+.upgrade-icon-circle {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #f4f7fb;
+    border: 1px solid #dce6f2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
 }
 
 .slot-meta-box {
     background-color: #f4f7fb;
     border: 1px solid #e3ebf5;
+}
+
+.game-stage-wrapper {
+    background-color: #08334f;
+    user-select: none;
+    touch-action: none;
+}
+
+#goldfishCanvas {
+    cursor: crosshair;
+    aspect-ratio: 900 / 520;
+}
+
+.game-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(6, 24, 42, 0.72);
+    backdrop-filter: blur(4px);
+    z-index: 10;
+}
+
+.perk-choice-card {
+    background: linear-gradient(160deg, #1f3652 0%, #132236 100%);
+    color: #fff;
+    border: 2px solid rgba(144, 224, 239, 0.35) !important;
+    transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.perk-choice-card:hover {
+    transform: translateY(-4px);
+    border-color: #48cae4 !important;
+    box-shadow: 0 0.75rem 1.5rem rgba(0, 0, 0, 0.35);
+}
+
+.perk-choice-card.perk-golden {
+    background: linear-gradient(160deg, #4b3112 0%, #2a1907 100%);
+    border-color: rgba(255, 209, 102, 0.7) !important;
+}
+
+.perk-choice-card.perk-golden:hover {
+    border-color: #ffd166 !important;
+    box-shadow: 0 0.75rem 1.75rem rgba(255, 209, 102, 0.25);
 }

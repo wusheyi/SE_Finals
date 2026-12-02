@@ -1,0 +1,91 @@
+@model WebApp.Models.ViewModels.LeaderboardPageViewModel
+@{
+    ViewData["Title"] = $"即時排行榜 - {Model.Slot.Venue!.Name}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <div class="d-flex flex-wrap gap-2 mb-1">
+            <span class="badge bg-primary-subtle text-primary-emphasis border border-primary-subtle">
+                @Model.Slot.Venue.Campus.ToDisplayName()
+            </span>
+            <span class="badge @Model.Slot.Status.ToBadgeClass()">
+                @Model.Slot.Status.ToDisplayName()
+            </span>
+        </div>
+        <h1 class="h3 fw-bold mb-1">🏆 @Model.Slot.Venue.Name — 競賽即時排行榜</h1>
+        <p class="text-muted small mb-0">
+            場地時段：@Model.Slot.StartTime.ToString("yyyy/MM/dd HH:mm") – @Model.Slot.EndTime.ToString("HH:mm")
+            ｜ 每人限玩 @Model.Slot.MaxAttemptsPerUser 局（取最高分）
+        </p>
+    </div>
+    <div class="d-flex gap-2">
+        @if (Model.Slot.Status == SlotStatus.CompetitionActive && Model.IsCurrentUserRegistered && Model.CurrentUser?.Role != UserRole.Admin)
+        {
+            <a class="btn btn-danger fw-semibold" asp-controller="Game" asp-action="Play" asp-route-slotId="@Model.Slot.Id">
+                進入《金魚すくい》挑戰
+            </a>
+        }
+        <a class="btn btn-outline-secondary" asp-controller="Venues" asp-action="Index">
+            返回場地列表
+        </a>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th class="ps-4" style="width: 90px;">名次</th>
+                    <th>參賽學生</th>
+                    <th class="text-end">最高驗證分數</th>
+                    <th class="text-center">已使用局數</th>
+                    <th class="pe-4">目前結算預測</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (!Model.Entries.Any())
+                {
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-5">目前尚無登記者紀錄。</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var entry in Model.Entries)
+                    {
+                        var outcomeClass = entry.BestScore <= 0
+                            ? "bg-secondary"
+                            : entry.Rank switch
+                            {
+                                1 => "bg-success",
+                                2 or 3 => "bg-info text-dark",
+                                _ => "bg-warning text-dark"
+                            };
+                        <tr class="@(entry.IsCurrentUser ? "table-warning" : "")">
+                            <td class="ps-4 fw-bold fs-5">
+                                @(entry.Rank switch { 1 => "🥇 1", 2 => "🥈 2", 3 => "🥉 3", _ => entry.Rank.ToString() })
+                            </td>
+                            <td>
+                                <div class="fw-bold">
+                                    @entry.DisplayName
+                                    @if (entry.IsCurrentUser)
+                                    {
+                                        <span class="badge bg-primary ms-1">我</span>
+                                    }
+                                </div>
+                                <div class="small text-muted">@entry.StudentId</div>
+                            </td>
+                            <td class="text-end fw-bold fs-5 text-primary">@entry.BestScore 分</td>
+                            <td class="text-center">@entry.AttemptsUsed / @Model.Slot.MaxAttemptsPerUser</td>
+                            <td class="pe-4">
+                                <span class="badge @outcomeClass">@entry.ProjectedOutcome</span>
+                            </td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

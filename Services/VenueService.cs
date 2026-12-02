@@ -185,7 +185,13 @@ public class VenueService(ApplicationDbContext context) : IVenueService
             MaxAttemptsPerUser = s.MaxAttemptsPerUser,
             Status = s.Status,
             RegistrationCount = s.Registrations.Count,
-            IsCurrentUserRegistered = currentUserId.HasValue && s.Registrations.Any(r => r.UserId == currentUserId.Value)
+            IsCurrentUserRegistered = currentUserId.HasValue && s.Registrations.Any(r => r.UserId == currentUserId.Value),
+            CurrentUserBestScore = currentUserId.HasValue
+                ? s.Registrations.Where(r => r.UserId == currentUserId.Value).Select(r => r.BestScore).FirstOrDefault()
+                : 0,
+            CurrentUserAttemptsUsed = currentUserId.HasValue
+                ? s.Registrations.Where(r => r.UserId == currentUserId.Value).Select(r => r.AttemptsUsed).FirstOrDefault()
+                : 0
         }).ToListAsync();
 
         return items;

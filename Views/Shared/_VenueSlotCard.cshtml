@@ -87,18 +87,36 @@
             }
             else if (Model.Status == SlotStatus.CompetitionActive)
             {
-                if (Model.IsCurrentUserRegistered)
+                if (Model.IsCurrentUserRegistered && currentUser?.Role != UserRole.Admin)
                 {
-                    <button type="button" class="btn btn-danger w-100 fw-semibold" disabled
-                            title="第二階段將開放 HTML5 Canvas《金魚すくい》競賽入口">
-                        已具參賽資格・競賽進行中（即將開放）
-                    </button>
+                    <div class="d-flex gap-2">
+                        <a class="btn btn-danger flex-grow-1 fw-semibold"
+                           asp-controller="Game" asp-action="Play" asp-route-slotId="@Model.SlotId">
+                            進入《金魚すくい》(@Model.CurrentUserAttemptsUsed/@Model.MaxAttemptsPerUser)
+                        </a>
+                        <a class="btn btn-outline-primary"
+                           asp-controller="Game" asp-action="Leaderboard" asp-route-slotId="@Model.SlotId">
+                            排行榜
+                        </a>
+                    </div>
+                    @if (Model.CurrentUserBestScore > 0)
+                    {
+                        <div class="text-center small text-success fw-semibold mt-1">
+                            個人目前最高分：@Model.CurrentUserBestScore 分
+                        </div>
+                    }
                 }
                 else
                 {
-                    <button type="button" class="btn btn-outline-secondary w-100" disabled>
-                        登記已截止（限時競賽進行中）
-                    </button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary flex-grow-1" disabled>
+                            @(currentUser?.Role == UserRole.Admin ? "管理員檢視（競賽中）" : "未登記（競賽中）")
+                        </button>
+                        <a class="btn btn-outline-primary"
+                           asp-controller="Game" asp-action="Leaderboard" asp-route-slotId="@Model.SlotId">
+                            排行榜
+                        </a>
+                    </div>
                 }
             }
             else
