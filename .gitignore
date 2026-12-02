@@ -487,3 +487,9 @@ $RECYCLE.BIN/
 
 #ai coding
 AGENTS.md
+
+# Local QA reports & screenshots
+QA_HANDOFF.md
+QA_RETEST_REPORT.md
+qa-evidence/
+qa-retest-evidence/
