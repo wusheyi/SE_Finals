@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace WebApp.Models.ViewModels;
 
@@ -38,17 +39,24 @@ public class CreateSlotViewModel
     public int VenueId { get; set; }
 
     [Required(ErrorMessage = "請選擇借用日期")]
+    [BindRequired]
     [DataType(DataType.Date)]
     [Display(Name = "借用日期")]
     public DateTime Date { get; set; } = DateTime.Today.AddDays(2);
 
-    [Range(6, 22, ErrorMessage = "開始小時須介於 6 至 22")]
-    [Display(Name = "開始小時")]
-    public int StartHour { get; set; } = 18;
+    [BindRequired]
+    [Required(ErrorMessage = "請輸入開始時間")]
+    [DataType(DataType.Time)]
+    [Display(Name = "開始時間")]
+    public TimeOnly? StartTimeOfDay { get; set; } = new TimeOnly(18, 0);
 
-    [Range(1, 6, ErrorMessage = "借用時數須介於 1 至 6 小時")]
-    [Display(Name = "借用時數（小時）")]
-    public int DurationHours { get; set; } = 2;
+    [BindRequired]
+    [Required(ErrorMessage = "請輸入結束時間")]
+    [DataType(DataType.Time)]
+    [Display(Name = "結束時間")]
+    public TimeOnly? EndTimeOfDay { get; set; } = new TimeOnly(20, 0);
+
+    public int SliceMinutes { get; set; }
 
     [Range(1, 3, ErrorMessage = "每人局數上限須介於 1 至 3 局")]
     [Display(Name = "每人競賽局數上限")]

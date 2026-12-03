@@ -43,11 +43,14 @@
                                aria-current="@(currentController == "Venues" || currentController == "Game" ? "page" : null)"
                                asp-controller="Venues" asp-action="Index">場地與登記</a>
                         </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-nowrap @(currentController == "Shop" ? "active fw-semibold" : "")"
-                               aria-current="@(currentController == "Shop" ? "page" : null)"
-                               asp-controller="Shop" asp-action="Index">裝備整備室</a>
-                        </li>
+                        @if (User.IsInRole(nameof(UserRole.Student)) || User.IsInRole(nameof(UserRole.Club)))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-nowrap @(currentController == "Shop" ? "active fw-semibold" : "")"
+                                   aria-current="@(currentController == "Shop" ? "page" : null)"
+                                   asp-controller="Shop" asp-action="Index">裝備整備室</a>
+                            </li>
+                        }
                         @if (User.IsInRole(nameof(UserRole.Admin)))
                         {
                             <li class="nav-item">

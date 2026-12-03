@@ -37,7 +37,7 @@ public class AdminController(IVenueSettlementService settlementService) : Contro
     {
         if (!ModelState.IsValid)
         {
-            TempData["ErrorMessage"] = "新增開放時段資料格式有誤，請檢查日期與時數設定。";
+            TempData["ErrorMessage"] = "新增開放時段資料格式有誤，請檢查日期、開始及結束時間。";
             return RedirectToAction(nameof(Index));
         }
 
@@ -82,6 +82,26 @@ public class AdminController(IVenueSettlementService settlementService) : Contro
     public async Task<IActionResult> MarkNoShow(int slotId)
     {
         var result = await settlementService.MarkWinnerNoShowAsync(slotId);
+        TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Message;
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SuspendStudent(int userId, int days = 7)
+    {
+        var result = ModelState.IsValid
+            ? await settlementService.SuspendStudentAsync(userId, days)
+            : new ServiceResult(false, "停權天數須為 1 至 30 天的整數。");
+        TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Message;
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UnsuspendStudent(int userId)
+    {
+        var result = await settlementService.UnsuspendStudentAsync(userId);
         TempData[result.Success ? "SuccessMessage" : "ErrorMessage"] = result.Message;
         return RedirectToAction(nameof(Index));
     }

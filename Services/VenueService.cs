@@ -54,7 +54,7 @@ public class VenueService(ApplicationDbContext context) : IVenueService
         int? currentUserId) =>
         QuerySlotsAsync(campus, category, status, currentUserId, take: null);
 
-    public async Task<ServiceResult> RegisterForSlotAsync(int userId, int slotId)
+    public Task<ServiceResult> RegisterForSlotAsync(int userId, int slotId) => VenueSchedule.WriteAsync(context, async () =>
     {
         var user = await context.Users.FirstOrDefaultAsync(u => u.Id == userId);
         if (user is null)
@@ -94,6 +94,22 @@ public class VenueService(ApplicationDbContext context) : IVenueService
             return new ServiceResult(false, $"您已登記過「{slot.Venue.Name}」此時段。");
         }
 
+        var conflict = await VenueSchedule.Overlapping(context.VenueSlots, slot.StartTime, slot.EndTime)
+            .Where(other => other.Id != slotId && other.Registrations.Any(r => r.UserId == userId
+                && ((r.Result == RegistrationResult.Registered
+                    && (other.Status == SlotStatus.RegistrationOpen || other.Status == SlotStatus.CompetitionActive))
+                    || ((other.Status == SlotStatus.Settled || other.Status == SlotStatus.CheckedIn || other.Status == SlotStatus.NoShow)
+                        && (r.Result == RegistrationResult.Winner || r.Result == RegistrationResult.Waitlisted)))))
+            .OrderBy(other => other.StartTime)
+            .Select(other => new { other.Venue!.Name, other.StartTime, other.EndTime })
+            .FirstOrDefaultAsync();
+
+        if (conflict is not null)
+        {
+            return new ServiceResult(false,
+                $"時段衝突：您在「{conflict.Name}」（{conflict.StartTime:yyyy/MM/dd HH:mm}–{conflict.EndTime:HH:mm}）已有登記或中籤資格，與「{slot.Venue.Name}」（{slot.StartTime:yyyy/MM/dd HH:mm}–{slot.EndTime:HH:mm}）重疊。");
+        }
+
         context.Registrations.Add(new Registration
         {
             VenueSlotId = slotId,
@@ -104,9 +120,9 @@ public class VenueService(ApplicationDbContext context) : IVenueService
 
         await context.SaveChangesAsync();
         return new ServiceResult(true, $"已成功登記「{slot.Venue.Name}」（{slot.StartTime:MM/dd HH:mm}–{slot.EndTime:HH:mm}），已取得撈金魚參賽資格！");
-    }
+    });
 
-    public async Task<ServiceResult> CancelRegistrationAsync(int userId, int slotId)
+    public Task<ServiceResult> CancelRegistrationAsync(int userId, int slotId) => VenueSchedule.WriteAsync(context, async () =>
     {
         var registration = await context.Registrations
             .Include(r => r.VenueSlot)
@@ -128,7 +144,7 @@ public class VenueService(ApplicationDbContext context) : IVenueService
         await context.SaveChangesAsync();
 
         return new ServiceResult(true, $"已取消「{venueName}」的搶位登記。");
-    }
+    });
 
     private async Task<IReadOnlyList<VenueSlotCardViewModel>> QuerySlotsAsync(
         Campus? campus,

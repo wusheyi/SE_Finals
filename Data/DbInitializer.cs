@@ -12,6 +12,13 @@ public static class DbInitializer
         using var scope = serviceProvider.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
         var passwordHasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher<User>>();
+        var settings = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        var adminPassword = settings["AuthOptions:DemoAdminPassword"];
+        if (!string.IsNullOrEmpty(adminPassword)
+            && (adminPassword.Length < 12 || adminPassword == DemoAccounts.DefaultAdminPassword))
+        {
+            throw new InvalidOperationException("場地管理員的初始化密碼須至少 12 個字元，且須與測試密碼不同。");
+        }
 
         // 自動套用尚未執行的 Migration，確保啟動即具備最新資料表結構
         await context.Database.MigrateAsync();
@@ -27,7 +34,7 @@ public static class DbInitializer
                 CampusCoins = 500,
                 CreditScore = 100
             };
-            student1.PasswordHash = passwordHasher.HashPassword(student1, "123456");
+            student1.PasswordHash = passwordHasher.HashPassword(student1, DemoAccounts.DefaultStudentPassword);
 
             var student2 = new User
             {
@@ -37,17 +44,18 @@ public static class DbInitializer
                 CampusCoins = 500,
                 CreditScore = 100
             };
-            student2.PasswordHash = passwordHasher.HashPassword(student2, "123456");
+            student2.PasswordHash = passwordHasher.HashPassword(student2, DemoAccounts.DefaultStudentPassword);
 
             var admin = new User
             {
-                StudentId = "ADMIN001",
+                StudentId = DemoAccounts.AdminId,
                 DisplayName = "高科大場地管理員",
                 Role = UserRole.Admin,
                 CampusCoins = 0,
                 CreditScore = 100
             };
-            admin.PasswordHash = passwordHasher.HashPassword(admin, "admin123");
+            admin.PasswordHash = passwordHasher.HashPassword(admin, string.IsNullOrEmpty(adminPassword)
+                ? DemoAccounts.DefaultAdminPassword : adminPassword);
 
             context.Users.AddRange(student1, student2, admin);
             await context.SaveChangesAsync();
@@ -352,6 +360,18 @@ public static class DbInitializer
             await context.SaveChangesAsync();
         }
 
+        // 只替仍在使用種子密碼的管理員套用部署時提供的初始密碼。
+        if (!string.IsNullOrEmpty(adminPassword))
+        {
+            var admin = await context.Users.FirstOrDefaultAsync(u => u.StudentId == DemoAccounts.AdminId && u.Role == UserRole.Admin);
+            if (admin is not null && passwordHasher.VerifyHashedPassword(admin, admin.PasswordHash, DemoAccounts.DefaultAdminPassword)
+                != PasswordVerificationResult.Failed)
+            {
+                admin.PasswordHash = passwordHasher.HashPassword(admin, adminPassword);
+                await context.SaveChangesAsync();
+            }
+        }
+
         // 4. 補齊額外 2 位學生帳號與示範競賽成績，讓第三階段結算能立即展現「正取 + 候補 1/2 + 第 4 名陪跑補償」
         var extraStudents = new (string Id, string Name)[]
         {
@@ -372,7 +392,7 @@ public static class DbInitializer
                     CampusCoins = 500,
                     CreditScore = 100
                 };
-                student.PasswordHash = passwordHasher.HashPassword(student, "123456");
+                student.PasswordHash = passwordHasher.HashPassword(student, DemoAccounts.DefaultStudentPassword);
                 context.Users.Add(student);
                 await context.SaveChangesAsync();
 

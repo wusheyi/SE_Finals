@@ -9,20 +9,35 @@ namespace WebApp.Services;
 
 public interface IAuthService
 {
+    bool DemoQuickSwitchEnabled { get; }
     Task<User?> AuthenticateAsync(string studentId, string password);
     Task<User?> GetByIdAsync(int userId);
-    Task<User?> GetByStudentIdAsync(string studentId);
     Task<IReadOnlyList<User>> GetDemoUsersAsync();
     ClaimsPrincipal CreateClaimsPrincipal(User user);
 }
 
-public class AuthService(ApplicationDbContext context, IPasswordHasher<User> passwordHasher) : IAuthService
+public class AuthService(
+    ApplicationDbContext context,
+    IPasswordHasher<User> passwordHasher,
+    IConfiguration configuration,
+    IWebHostEnvironment environment) : IAuthService
 {
+    internal const string AuthenticationVersionClaim = "AuthVersion";
+    internal const string AuthenticationVersion = "2";
+
+    public bool DemoQuickSwitchEnabled => environment.IsDevelopment()
+        && configuration.GetValue<bool>("AuthOptions:EnableDemoQuickSwitch");
+
     public async Task<User?> AuthenticateAsync(string studentId, string password)
     {
         var normalizedId = studentId.Trim().ToUpperInvariant();
         var user = await context.Users.FirstOrDefaultAsync(u => u.StudentId == normalizedId);
         if (user is null)
+        {
+            return null;
+        }
+
+        if (!environment.IsDevelopment() && DemoAccounts.UsesDefaultPassword(user.StudentId, password))
         {
             return null;
         }
@@ -34,18 +49,17 @@ public class AuthService(ApplicationDbContext context, IPasswordHasher<User> pas
     public Task<User?> GetByIdAsync(int userId) =>
         context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
 
-    public Task<User?> GetByStudentIdAsync(string studentId)
+    public async Task<IReadOnlyList<User>> GetDemoUsersAsync()
     {
-        var normalizedId = studentId.Trim().ToUpperInvariant();
-        return context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.StudentId == normalizedId);
-    }
+        if (!environment.IsDevelopment()) return [];
 
-    public async Task<IReadOnlyList<User>> GetDemoUsersAsync() =>
-        await context.Users
+        return await context.Users
             .AsNoTracking()
+            .Where(u => u.StudentId == DemoAccounts.AdminId || DemoAccounts.ParticipantIds.Contains(u.StudentId))
             .OrderBy(u => u.Role)
             .ThenBy(u => u.StudentId)
             .ToListAsync();
+    }
 
     public ClaimsPrincipal CreateClaimsPrincipal(User user)
     {
@@ -54,6 +68,7 @@ public class AuthService(ApplicationDbContext context, IPasswordHasher<User> pas
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.DisplayName),
             new(ClaimTypes.Role, user.Role.ToString()),
+            new(AuthenticationVersionClaim, AuthenticationVersion),
             new("StudentId", user.StudentId)
         };
 

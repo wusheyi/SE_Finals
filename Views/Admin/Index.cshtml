@@ -262,13 +262,29 @@
                         <input asp-for="NewSlot.Date" type="date" class="form-control form-control-sm nk-tabular" required />
                     </div>
                     <div class="col-6 col-sm-3">
-                        <label asp-for="NewSlot.StartHour" class="form-label small fw-semibold"></label>
-                        <input asp-for="NewSlot.StartHour" type="number" min="6" max="22" class="form-control form-control-sm nk-tabular" required />
+                        <label asp-for="NewSlot.StartTimeOfDay" class="form-label small fw-semibold"></label>
+                        <input asp-for="NewSlot.StartTimeOfDay" asp-format="{0:HH:mm}" type="time" min="00:00" max="23:00" step="1800"
+                               class="form-control form-control-sm nk-tabular" aria-describedby="slotTimeHint" required />
                     </div>
                     <div class="col-6 col-sm-3">
-                        <label asp-for="NewSlot.DurationHours" class="form-label small fw-semibold"></label>
-                        <input asp-for="NewSlot.DurationHours" type="number" min="1" max="6" class="form-control form-control-sm nk-tabular" required />
+                        <label asp-for="NewSlot.EndTimeOfDay" class="form-label small fw-semibold"></label>
+                        <input asp-for="NewSlot.EndTimeOfDay" asp-format="{0:HH:mm}" type="time" min="00:30" max="23:00" step="1800"
+                               class="form-control form-control-sm nk-tabular" aria-describedby="slotTimeHint" required />
                     </div>
+                    <p id="slotTimeHint" class="col-12 form-text mb-0">請選整點或半點，長度為 30 分鐘至 6 小時，最晚於當天 23:00 結束。</p>
+                    <fieldset class="col-12">
+                        <legend class="form-label small fw-semibold float-none w-auto mb-1">切分方式</legend>
+                        @foreach (var (minutes, caption) in new[] { (0, "單一時段"), (30, "每 30 分鐘"), (60, "每 60 分鐘") })
+                        {
+                            var radioId = $"slotSlice{minutes}";
+                            <div class="form-check form-check-inline">
+                                <input asp-for="NewSlot.SliceMinutes" class="form-check-input" type="radio" id="@radioId"
+                                       value="@minutes" aria-describedby="slotSliceHint" />
+                                <label class="form-check-label small" for="@radioId">@caption</label>
+                            </div>
+                        }
+                        <p id="slotSliceHint" class="form-text mb-0">切分時須用完整格數填滿區間。任一格與既有時段重疊，整批都會取消。</p>
+                    </fieldset>
                     <div class="col-sm-6">
                         <label asp-for="NewSlot.MaxAttemptsPerUser" class="form-label small fw-semibold"></label>
                         <select asp-for="NewSlot.MaxAttemptsPerUser" class="form-select form-select-sm">
@@ -300,10 +316,7 @@
             <h2 id="studentCreditHeading" class="h6 fw-bold mb-0">學生信用幣、信用積分與停權狀態即時監控</h2>
             <small class="text-muted">結算陪跑補償（+100 幣）、準時報到獎勵（+150 幣／+5 分）與放鳥懲罰（-20 分／停權 7 天）皆即時呈現</small>
         </div>
-        @if (Model.SuspendedStudentCount > 0)
-        {
-            <span class="badge bg-danger nk-tabular">停權中：@Model.SuspendedStudentCount 人</span>
-        }
+        <span class="badge @(Model.SuspendedStudentCount > 0 ? "bg-danger" : "bg-secondary") nk-tabular">停權中：@Model.SuspendedStudentCount 人</span>
     </div>
     <div class="nk-table-scroll-hint">← 可左右滑動檢視學生信用與停權狀態 →</div>
     <div class="table-responsive" aria-label="學生信用幣與信用積分監控表">
@@ -314,7 +327,8 @@
                     <th class="text-nowrap">姓名</th>
                     <th class="text-end text-nowrap">信用幣 (CampusCoins)</th>
                     <th class="text-end text-nowrap">信用積分 (CreditScore)</th>
-                    <th class="pe-3 text-nowrap">資格狀態</th>
+                    <th class="text-nowrap" scope="col">資格狀態</th>
+                    <th class="pe-3 text-nowrap" scope="col">帳號操作</th>
                 </tr>
             </thead>
             <tbody>
@@ -336,6 +350,25 @@
                             else
                             {
                                 <span class="badge bg-success-subtle text-success-emphasis border border-success-subtle">正常可登記</span>
+                            }
+                        </td>
+                        <td class="pe-3 text-nowrap">
+                            @if (isSuspended)
+                            {
+                                <form asp-action="UnsuspendStudent" method="post" class="m-0">
+                                    <input type="hidden" name="userId" value="@student.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-success fw-semibold"
+                                            aria-label="解除 @student.DisplayName 的停權">解除停權</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form asp-action="SuspendStudent" method="post" class="m-0">
+                                    <input type="hidden" name="userId" value="@student.Id" />
+                                    <input type="hidden" name="days" value="7" />
+                                    <button type="submit" class="btn btn-sm nk-btn-penalty fw-semibold"
+                                            aria-label="停權 @student.DisplayName 7 天">停權 7 天</button>
+                                </form>
                             }
                         </td>
                     </tr>

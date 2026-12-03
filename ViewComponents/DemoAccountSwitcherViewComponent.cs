@@ -6,7 +6,7 @@ using WebApp.Services;
 
 namespace WebApp.ViewComponents;
 
-/// <summary>導覽列一鍵切換測試帳號下拉選單（方便期末 Demo 切換學生與管理員視角）</summary>
+/// <summary>顯示目前登入身分與開發環境的測試參賽帳號選單。</summary>
 public class DemoAccountSwitcherViewComponent(IAuthService authService) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync()
@@ -18,8 +18,11 @@ public class DemoAccountSwitcherViewComponent(IAuthService authService) : ViewCo
             currentUser = await authService.GetByIdAsync(userId);
         }
 
-        var demoUsers = await authService.GetDemoUsersAsync();
+        var demoUsers = authService.DemoQuickSwitchEnabled && currentUser is not null && DemoAccounts.CanQuickSwitch(currentUser)
+            ? (await authService.GetDemoUsersAsync()).Where(DemoAccounts.CanQuickSwitch).ToList()
+            : [];
         var returnUrl = $"{HttpContext.Request.Path}{HttpContext.Request.QueryString}";
+        if (!HttpMethods.IsGet(HttpContext.Request.Method)) returnUrl = "/";
 
         return View(new DemoAccountSwitcherViewModel
         {

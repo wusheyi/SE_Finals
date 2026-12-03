@@ -1,5 +1,8 @@
+using System.Security.Claims;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using WebApp.Models;
 using WebApp.Models.ViewModels;
@@ -7,7 +10,7 @@ using WebApp.Services;
 
 namespace WebApp.Controllers;
 
-public class AccountController(IAuthService authService) : Controller
+public class AccountController(IAuthService authService, IAntiforgery antiforgery) : Controller
 {
     [HttpGet]
     public async Task<IActionResult> Login(string? returnUrl = null)
@@ -44,16 +47,28 @@ public class AccountController(IAuthService authService) : Controller
         return RedirectToAction("Index", "Venues");
     }
 
-    /// <summary>期末 Demo 用：導覽列一鍵切換測試帳號</summary>
+    /// <summary>已登入的測試使用者可在開發環境切換其他測試參賽帳號。</summary>
     [HttpPost]
-    [ValidateAntiForgeryToken]
     public async Task<IActionResult> QuickSwitch(string studentId, string? returnUrl = null)
     {
-        var user = await authService.GetByStudentIdAsync(studentId);
+        if (!authService.DemoQuickSwitchEnabled
+            || !int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var currentUserId)
+            || await authService.GetByIdAsync(currentUserId) is not { } currentUser
+            || !DemoAccounts.CanQuickSwitch(currentUser))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden);
+        }
+
+        if (!await antiforgery.IsRequestValidAsync(HttpContext))
+        {
+            return BadRequest();
+        }
+
+        var user = (await authService.GetDemoUsersAsync()).FirstOrDefault(u =>
+            DemoAccounts.CanQuickSwitch(u) && u.StudentId.Equals(studentId?.Trim(), StringComparison.OrdinalIgnoreCase));
         if (user is null)
         {
-            TempData["ErrorMessage"] = $"找不到測試帳號：{studentId}";
-            return RedirectToLocal(returnUrl);
+            return StatusCode(StatusCodes.Status403Forbidden);
         }
 
         await SignInUserAsync(user);
@@ -70,11 +85,18 @@ public class AccountController(IAuthService authService) : Controller
         return RedirectToLocal(returnUrl);
     }
 
-    [HttpGet]
     public IActionResult AccessDenied()
     {
-        TempData["ErrorMessage"] = "此功能僅限「場地管理員」存取，請使用右上角「切換測試帳號」切換至 ADMIN001。";
-        return RedirectToAction("Index", "Home");
+        var originalPath = new PathString(HttpContext.Features.Get<IStatusCodeReExecuteFeature>()?.OriginalPath);
+        var fromQuickSwitch = originalPath.StartsWithSegments("/Account/QuickSwitch");
+        ViewData["RequiredRoles"] = fromQuickSwitch ? "已登入的測試參賽帳號" :
+            originalPath.StartsWithSegments("/Admin") ? "場地管理員" :
+            originalPath.HasValue ? "學生或社團" : "依操作而定的授權角色";
+        ViewData["AccessMessage"] = fromQuickSwitch
+            ? "目前無法使用測試帳號快速切換。請使用學號或管理員帳號與密碼登入。"
+            : "目前登入身分缺少使用這項功能的權限。";
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        return View();
     }
 
     private Task SignInUserAsync(User user)

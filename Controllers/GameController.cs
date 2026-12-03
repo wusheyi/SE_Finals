@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WebApp.Models;
 using WebApp.Models.ViewModels;
 using WebApp.Services;
 
@@ -8,7 +9,7 @@ namespace WebApp.Controllers;
 
 public class GameController(IGameService gameService) : Controller
 {
-    [Authorize]
+    [Authorize(Roles = $"{nameof(UserRole.Student)},{nameof(UserRole.Club)}")]
     [HttpGet]
     public async Task<IActionResult> Play(int slotId)
     {
@@ -41,7 +42,7 @@ public class GameController(IGameService gameService) : Controller
         return View(vm);
     }
 
-    [Authorize]
+    [Authorize(Roles = $"{nameof(UserRole.Student)},{nameof(UserRole.Club)}")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> StartSession([FromBody] StartSessionRequest request)
@@ -61,7 +62,7 @@ public class GameController(IGameService gameService) : Controller
         return Ok(result);
     }
 
-    [Authorize]
+    [Authorize(Roles = $"{nameof(UserRole.Student)},{nameof(UserRole.Club)}")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> SubmitResult([FromBody] SubmitResultRequest request)

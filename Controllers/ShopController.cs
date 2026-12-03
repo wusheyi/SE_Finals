@@ -27,6 +27,7 @@ public class ShopController(IShopService shopService) : Controller
         return View(vm);
     }
 
+    [Authorize(Roles = $"{nameof(UserRole.Student)},{nameof(UserRole.Club)}")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Upgrade(UpgradeType upgradeType)

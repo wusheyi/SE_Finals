@@ -22,7 +22,7 @@
                 </span>
                 @if (isSuspended)
                 {
-                    <span class="badge rounded-pill bg-danger" title="停權期間暫停登記新場次">
+                    <span class="badge rounded-pill bg-danger" title="停權期間暫停登記與參賽">
                         停權中
                     </span>
                 }
@@ -30,67 +30,44 @@
         </div>
     }
 
-    <div class="d-flex align-items-center gap-2">
-        <div class="dropdown">
-            <button class="btn btn-sm btn-outline-light dropdown-toggle text-nowrap" type="button" id="demoSwitcherDropdown"
-                    data-bs-toggle="dropdown" aria-expanded="false" aria-label="切換期末 Demo 測試帳號">
-                @(Model.CurrentUser is null ? "一鍵切換測試帳號" : "切換帳號")
-            </button>
-            <ul class="dropdown-menu dropdown-menu-xl-end shadow" aria-labelledby="demoSwitcherDropdown">
-                <li><h6 class="dropdown-header">期末 Demo 快速切換帳號</h6></li>
-                @foreach (var user in Model.DemoUsers)
-                {
-                    var isCurrent = Model.CurrentUser?.Id == user.Id;
-                    <li>
-                        <form asp-controller="Account" asp-action="QuickSwitch" method="post" class="m-0">
-                            <input type="hidden" name="studentId" value="@user.StudentId" />
-                            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-                            <button type="submit" class="dropdown-item d-flex justify-content-between align-items-center gap-3 @(isCurrent ? "active" : "")">
-                                <span>
-                                    <strong>@user.DisplayName</strong>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        @if (Model.DemoUsers.Count > 0)
+        {
+            <div class="dropdown">
+                <button class="btn btn-sm btn-outline-light dropdown-toggle text-nowrap" type="button" id="demoSwitcherDropdown"
+                        data-bs-toggle="dropdown" aria-expanded="false">切換測試帳號</button>
+                <ul class="dropdown-menu dropdown-menu-xl-end shadow" aria-labelledby="demoSwitcherDropdown">
+                    @foreach (var user in Model.DemoUsers)
+                    {
+                        var isCurrent = Model.CurrentUser?.Id == user.Id;
+                        <li>
+                            <form asp-controller="Account" asp-action="QuickSwitch" method="post" class="m-0">
+                                <input type="hidden" name="studentId" value="@user.StudentId" />
+                                <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
+                                <button type="submit" class="dropdown-item @(isCurrent ? "active" : "")">
+                                    @user.DisplayName <span class="nk-tabular">(@user.StudentId)</span>
                                     @if (isCurrent)
                                     {
                                         <span class="badge bg-light text-dark ms-1">目前</span>
                                     }
-                                    <small class="d-block nk-tabular @(isCurrent ? "text-white" : "text-muted")">
-                                        @user.StudentId ・ @user.Role.ToDisplayName()
-                                    </small>
-                                </span>
-                                @if (user.Role != UserRole.Admin)
-                                {
-                                    <span class="badge bg-warning text-dark nk-tabular">@user.CampusCoins 幣</span>
-                                }
-                            </button>
-                        </form>
-                    </li>
-                }
-                <li><hr class="dropdown-divider" /></li>
-                @if (Model.CurrentUser is null)
-                {
-                    <li>
-                        <a class="dropdown-item" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl">
-                            使用帳密登入…
-                        </a>
-                    </li>
-                }
-                else
-                {
-                    <li>
-                        <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
-                            <input type="hidden" name="returnUrl" value="@Model.ReturnUrl" />
-                            <button type="submit" class="dropdown-item text-danger fw-semibold">登出目前帳號</button>
-                        </form>
-                    </li>
-                }
-            </ul>
-        </div>
+                                </button>
+                            </form>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
 
         @if (Model.CurrentUser is null)
         {
             <a class="btn btn-sm btn-warning fw-semibold text-dark text-nowrap"
-               asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl">
-                登入
-            </a>
+               asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl">登入</a>
+        }
+        else
+        {
+            <form asp-controller="Account" asp-action="Logout" method="post" class="m-0">
+                <button type="submit" class="btn btn-sm btn-outline-light fw-semibold text-nowrap">登出</button>
+            </form>
         }
     </div>
 </div>

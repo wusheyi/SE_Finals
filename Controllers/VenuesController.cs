@@ -29,7 +29,7 @@ public class VenuesController(IVenueService venueService, IAuthService authServi
         });
     }
 
-    [Authorize]
+    [Authorize(Roles = $"{nameof(UserRole.Student)},{nameof(UserRole.Club)}")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Register(int slotId, string? returnUrl = null)
@@ -51,7 +51,7 @@ public class VenuesController(IVenueService venueService, IAuthService authServi
         return RedirectToAction(nameof(Index));
     }
 
-    [Authorize]
+    [Authorize(Roles = $"{nameof(UserRole.Student)},{nameof(UserRole.Club)}")]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> CancelRegistration(int slotId, string? returnUrl = null)

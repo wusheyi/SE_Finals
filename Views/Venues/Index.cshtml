@@ -20,7 +20,7 @@
     <div class="alert alert-danger shadow-sm nk-alert mb-4" role="alert">
         <span class="nk-alert-icon" aria-hidden="true">!</span>
         <div>
-            您的帳號因先前無故放鳥，目前停權至 <strong class="nk-tabular">@Model.CurrentUser!.SuspendedUntil!.Value.ToString("yyyy/MM/dd HH:mm")</strong>，期間暫時無法登記新場次；已登記場次之排行榜與歷史結果仍可檢視。
+            您的帳號停權至 <strong class="nk-tabular">@Model.CurrentUser!.SuspendedUntil!.Value.ToString("yyyy/MM/dd HH:mm")</strong>，期間暫停登記與參賽。您仍可查看排行榜與歷史結果。
         </div>
     </div>
 }
