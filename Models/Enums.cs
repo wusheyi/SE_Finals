@@ -68,6 +68,63 @@ public enum UpgradeType
     LuckyCat = 2
 }
 
+/// <summary>個人魚池觀賞魚品種（依單局撈魚積分頒發）</summary>
+public enum FishSpecies
+{
+    /// <summary>祭典小紅魚（普通）</summary>
+    FestivalRed = 0,
+
+    /// <summary>圓滾蘭壽（稀有）</summary>
+    ChubbyRanchu = 1,
+
+    /// <summary>昭和三色錦鯉（史詩）</summary>
+    ShowaKoi = 2,
+
+    /// <summary>黃金御守錦鯉（傳說）</summary>
+    GoldenOmamoriKoi = 3
+}
+
+/// <summary>觀賞魚稀有度</summary>
+public enum FishRarity
+{
+    Common = 0,
+    Rare = 1,
+    Epic = 2,
+    Legendary = 3
+}
+
+/// <summary>魚飼料種類</summary>
+public enum FishFoodType
+{
+    /// <summary>夜市基礎魚糧</summary>
+    BasicPellets = 0,
+
+    /// <summary>特選錦鯉御膳</summary>
+    PremiumKoiFeed = 1
+}
+
+/// <summary>魚池裝飾品類型</summary>
+public enum PondDecorationType
+{
+    /// <summary>搖曳水草造景</summary>
+    WaterPlants = 0,
+
+    /// <summary>夏日浮萍睡蓮</summary>
+    LotusPads = 1,
+
+    /// <summary>祭典石燈籠</summary>
+    StoneLantern = 2,
+
+    /// <summary>朱紅迷你鳥居</summary>
+    RedTorii = 3,
+
+    /// <summary>和風拱橋造景</summary>
+    BambooBridge = 4,
+
+    /// <summary>琉璃夜光石</summary>
+    GlowingCoral = 5
+}
+
 /// <summary>列舉繁體中文顯示名稱與樣式輔助</summary>
 public static class EnumDisplayHelper
 {
@@ -134,6 +191,24 @@ public static class EnumDisplayHelper
         RegistrationResult.Waitlisted => "bg-info text-dark",
         RegistrationResult.Compensated => "bg-warning text-dark",
         RegistrationResult.NoShow => "bg-danger",
+        _ => "bg-secondary"
+    };
+
+    public static string ToDisplayName(this FishRarity rarity) => rarity switch
+    {
+        FishRarity.Common => "普通",
+        FishRarity.Rare => "稀有",
+        FishRarity.Epic => "史詩",
+        FishRarity.Legendary => "傳說",
+        _ => rarity.ToString()
+    };
+
+    public static string ToBadgeClass(this FishRarity rarity) => rarity switch
+    {
+        FishRarity.Common => "bg-secondary",
+        FishRarity.Rare => "bg-info text-dark",
+        FishRarity.Epic => "bg-primary",
+        FishRarity.Legendary => "bg-warning text-dark",
         _ => "bg-secondary"
     };
 }

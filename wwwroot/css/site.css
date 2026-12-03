@@ -681,6 +681,28 @@ footer.bg-white {
     touch-action: none;
 }
 
+.pond-stage-wrapper {
+    background-color: var(--nk-comp-pond-bg);
+    border: 1px solid var(--nk-border-subtle);
+    box-shadow: var(--nk-shadow-md);
+}
+
+#personalPondCanvas {
+    cursor: pointer;
+    user-select: none;
+    background-color: var(--nk-comp-pond-bg);
+    aspect-ratio: 900 / 400;
+}
+
+.pond-empty-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--nk-comp-overlay-bg);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    z-index: 5;
+}
+
 .game-overlay {
     position: absolute;
     inset: 0;

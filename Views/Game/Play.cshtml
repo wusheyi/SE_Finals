@@ -151,12 +151,23 @@
 
                     <div class="display-5 fw-bold text-primary mb-2 nk-tabular" id="resultScore">0 分</div>
                     <div class="small text-secondary mb-2 nk-tabular" id="resultBreakdown"></div>
-                    <div class="small text-muted mb-4" id="resultPerks"></div>
+                    <div class="small text-muted mb-3" id="resultPerks"></div>
+
+                    <div id="resultPondReward" class="slot-meta-box rounded-3 p-3 mb-4 d-none text-start small">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                            <strong class="text-primary">本局魚池收穫</strong>
+                            <span id="resultFishRarityBadge" class="badge bg-info text-dark"></span>
+                        </div>
+                        <div id="resultPondRewardText" class="fw-semibold text-dark nk-tabular"></div>
+                    </div>
 
                     <div class="d-flex flex-wrap justify-content-center gap-2">
                         <button type="button" id="btnPlayAgain" class="btn btn-danger fw-semibold px-4">
                             再挑戰一局
                         </button>
+                        <a class="btn btn-warning text-dark fw-semibold" asp-controller="Pond" asp-action="Index">
+                            前往我的魚池
+                        </a>
                         <a class="btn btn-outline-primary fw-semibold"
                            asp-controller="Game" asp-action="Leaderboard" asp-route-slotId="@Model.Slot.Id">
                             查看完整排行榜

@@ -58,6 +58,7 @@ builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IVenueService, VenueService>();
 builder.Services.AddScoped<IShopService, ShopService>();
+builder.Services.AddScoped<IPondService, PondService>();
 builder.Services.AddScoped<IGameService, GameService>();
 builder.Services.AddScoped<IVenueSettlementService, VenueSettlementService>();
 

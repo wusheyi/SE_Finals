@@ -459,5 +459,69 @@ public static class DbInitializer
                 await context.SaveChangesAsync();
             }
         }
+
+        // 5. 為既有測試學生補上初始個人魚池示範資料（僅於該帳號完全尚無魚池資料時執行）
+        var demoPondStudents = await context.Users
+            .Where(u => u.StudentId == "C112156001" || u.StudentId == "C112156002")
+            .ToListAsync();
+
+        foreach (var student in demoPondStudents)
+        {
+            var hasPondData = await context.PondFishes.AnyAsync(f => f.UserId == student.Id)
+                || await context.UserFoodInventories.AnyAsync(i => i.UserId == student.Id)
+                || await context.UserPondDecorations.AnyAsync(d => d.UserId == student.Id);
+
+            if (hasPondData || student.PondPoints > 0)
+            {
+                continue;
+            }
+
+            var nowUtc = DateTime.UtcNow;
+            student.PondPoints = 360;
+
+            context.PondFishes.AddRange(
+                new PondFish
+                {
+                    UserId = student.Id,
+                    Species = FishSpecies.FestivalRed,
+                    Nickname = "祭典小紅",
+                    Level = 2,
+                    Experience = 15,
+                    Hunger = 75,
+                    SourceScore = 180,
+                    CaughtAt = nowUtc.AddDays(-2),
+                    LastFedAt = nowUtc.AddHours(-8)
+                },
+                new PondFish
+                {
+                    UserId = student.Id,
+                    Species = FishSpecies.ChubbyRanchu,
+                    Nickname = "建工胖橘",
+                    Level = 3,
+                    Experience = 30,
+                    Hunger = 65,
+                    SourceScore = 360,
+                    CaughtAt = nowUtc.AddDays(-1),
+                    LastFedAt = nowUtc.AddHours(-12)
+                });
+
+            context.UserFoodInventories.Add(new UserFoodInventory
+            {
+                UserId = student.Id,
+                FoodType = FishFoodType.BasicPellets,
+                Quantity = 3,
+                UpdatedAt = nowUtc
+            });
+
+            context.UserPondDecorations.Add(new UserPondDecoration
+            {
+                UserId = student.Id,
+                DecorationType = PondDecorationType.WaterPlants,
+                IsEquipped = true,
+                PurchasedAt = nowUtc.AddDays(-1)
+            });
+        }
+
+        await context.SaveChangesAsync();
     }
 }

@@ -11,6 +11,9 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
     public DbSet<Registration> Registrations => Set<Registration>();
     public DbSet<UserUpgrade> UserUpgrades => Set<UserUpgrade>();
     public DbSet<GameSession> GameSessions => Set<GameSession>();
+    public DbSet<PondFish> PondFishes => Set<PondFish>();
+    public DbSet<UserFoodInventory> UserFoodInventories => Set<UserFoodInventory>();
+    public DbSet<UserPondDecoration> UserPondDecorations => Set<UserPondDecoration>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -70,6 +73,41 @@ public class ApplicationDbContext(DbContextOptions<ApplicationDbContext> options
                 .WithMany(u => u.GameSessions)
                 .HasForeignKey(g => g.UserId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PondFish>(entity =>
+        {
+            entity.HasIndex(f => f.UserId);
+
+            entity.HasOne(f => f.User)
+                .WithMany(u => u.PondFishes)
+                .HasForeignKey(f => f.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(f => f.SourceGameSession)
+                .WithMany()
+                .HasForeignKey(f => f.SourceGameSessionId)
+                .OnDelete(DeleteBehavior.SetNull);
+        });
+
+        modelBuilder.Entity<UserFoodInventory>(entity =>
+        {
+            entity.HasIndex(i => new { i.UserId, i.FoodType }).IsUnique();
+
+            entity.HasOne(i => i.User)
+                .WithMany(u => u.FoodInventories)
+                .HasForeignKey(i => i.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UserPondDecoration>(entity =>
+        {
+            entity.HasIndex(d => new { d.UserId, d.DecorationType }).IsUnique();
+
+            entity.HasOne(d => d.User)
+                .WithMany(u => u.PondDecorations)
+                .HasForeignKey(d => d.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

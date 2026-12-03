@@ -118,5 +118,8 @@ public class SubmitResultResponse
     public bool IsNewRecord { get; set; }
     public int AttemptsUsed { get; set; }
     public int MaxAttempts { get; set; }
+    public int PondPointsEarned { get; set; }
+    public int TotalPondPoints { get; set; }
+    public AwardedFishDto? AwardedFish { get; set; }
     public IReadOnlyList<LeaderboardEntryViewModel> Leaderboard { get; set; } = [];
 }

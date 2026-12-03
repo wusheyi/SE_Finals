@@ -15,7 +15,7 @@ public interface IGameService
     Task<SubmitResultResponse> SubmitResultAsync(int userId, SubmitResultRequest request);
 }
 
-public class GameService(ApplicationDbContext context, IShopService shopService) : IGameService
+public class GameService(ApplicationDbContext context, IShopService shopService, IPondService pondService) : IGameService
 {
     public async Task<GamePlayViewModel?> GetPlayViewModelAsync(int userId, int slotId)
     {
@@ -279,21 +279,34 @@ public class GameService(ApplicationDbContext context, IShopService shopService)
             registration.BestScore = verifiedScore;
         }
 
+        // 依本局驗證分數累積養魚積分並頒發一隻魚進入帳號個人魚池
+        var (pondPointsEarned, totalPondPoints, awardedFish) =
+            await pondService.AwardRoundResultAsync(userId, session.Id, verifiedScore);
+
         await context.SaveChangesAsync();
 
         var leaderboard = await GetLeaderboardAsync(session.VenueSlotId, userId);
+        var pondRewardNote = awardedFish is not null
+            ? awardedFish.PondWasFull
+                ? $"（魚池已滿，改發放 +{pondPointsEarned} 魚池積分補償）"
+                : $"並獲得「{awardedFish.SpeciesName}（{awardedFish.RarityName}）」與 +{pondPointsEarned} 魚池積分！"
+            : string.Empty;
+
         return new SubmitResultResponse
         {
             Success = true,
             IsSuspicious = false,
             Message = isNewRecord
-                ? $"驗證通過！本局得分 {verifiedScore} 分，刷新個人場次最高紀錄！"
-                : $"驗證通過！本局得分 {verifiedScore} 分（目前個人最高 {registration.BestScore} 分）。",
+                ? $"驗證通過！本局得分 {verifiedScore} 分，刷新個人場次最高紀錄！{pondRewardNote}"
+                : $"驗證通過！本局得分 {verifiedScore} 分（目前個人最高 {registration.BestScore} 分）。{pondRewardNote}",
             VerifiedScore = verifiedScore,
             BestScore = registration.BestScore,
             IsNewRecord = isNewRecord,
             AttemptsUsed = registration.AttemptsUsed,
             MaxAttempts = session.VenueSlot.MaxAttemptsPerUser,
+            PondPointsEarned = pondPointsEarned,
+            TotalPondPoints = totalPondPoints,
+            AwardedFish = awardedFish,
             Leaderboard = leaderboard
         };
     }

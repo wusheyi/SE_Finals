@@ -78,6 +78,55 @@ namespace WebApp.Migrations
                     b.ToTable("GameSessions");
                 });
 
+            modelBuilder.Entity("WebApp.Models.PondFish", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CaughtAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Experience")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Hunger")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("LastFedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("Level")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Nickname")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<Guid?>("SourceGameSessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("SourceScore")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Species")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SourceGameSessionId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PondFishes");
+                });
+
             modelBuilder.Entity("WebApp.Models.Registration", b =>
                 {
                     b.Property<int>("Id")
@@ -150,6 +199,9 @@ namespace WebApp.Migrations
                         .HasMaxLength(256)
                         .HasColumnType("nvarchar(256)");
 
+                    b.Property<int>("PondPoints")
+                        .HasColumnType("int");
+
                     b.Property<int>("Role")
                         .HasColumnType("int");
 
@@ -167,6 +219,62 @@ namespace WebApp.Migrations
                         .IsUnique();
 
                     b.ToTable("Users");
+                });
+
+            modelBuilder.Entity("WebApp.Models.UserFoodInventory", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("FoodType")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "FoodType")
+                        .IsUnique();
+
+                    b.ToTable("UserFoodInventories");
+                });
+
+            modelBuilder.Entity("WebApp.Models.UserPondDecoration", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("DecorationType")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsEquipped")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("PurchasedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "DecorationType")
+                        .IsUnique();
+
+                    b.ToTable("UserPondDecorations");
                 });
 
             modelBuilder.Entity("WebApp.Models.UserUpgrade", b =>
@@ -299,6 +407,24 @@ namespace WebApp.Migrations
                     b.Navigation("VenueSlot");
                 });
 
+            modelBuilder.Entity("WebApp.Models.PondFish", b =>
+                {
+                    b.HasOne("WebApp.Models.GameSession", "SourceGameSession")
+                        .WithMany()
+                        .HasForeignKey("SourceGameSessionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("WebApp.Models.User", "User")
+                        .WithMany("PondFishes")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("SourceGameSession");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("WebApp.Models.Registration", b =>
                 {
                     b.HasOne("WebApp.Models.User", "User")
@@ -316,6 +442,28 @@ namespace WebApp.Migrations
                     b.Navigation("User");
 
                     b.Navigation("VenueSlot");
+                });
+
+            modelBuilder.Entity("WebApp.Models.UserFoodInventory", b =>
+                {
+                    b.HasOne("WebApp.Models.User", "User")
+                        .WithMany("FoodInventories")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("WebApp.Models.UserPondDecoration", b =>
+                {
+                    b.HasOne("WebApp.Models.User", "User")
+                        .WithMany("PondDecorations")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("WebApp.Models.UserUpgrade", b =>
@@ -349,7 +497,13 @@ namespace WebApp.Migrations
 
             modelBuilder.Entity("WebApp.Models.User", b =>
                 {
+                    b.Navigation("FoodInventories");
+
                     b.Navigation("GameSessions");
+
+                    b.Navigation("PondDecorations");
+
+                    b.Navigation("PondFishes");
 
                     b.Navigation("Registrations");
 

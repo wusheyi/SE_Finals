@@ -59,6 +59,9 @@
     const resultScore = document.getElementById("resultScore");
     const resultBreakdown = document.getElementById("resultBreakdown");
     const resultPerks = document.getElementById("resultPerks");
+    const resultPondReward = document.getElementById("resultPondReward");
+    const resultFishRarityBadge = document.getElementById("resultFishRarityBadge");
+    const resultPondRewardText = document.getElementById("resultPondRewardText");
     const btnPlayAgain = document.getElementById("btnPlayAgain");
     const btnRefreshLeaderboard = document.getElementById("btnRefreshLeaderboard");
     const leaderboardRefreshStatus = document.getElementById("leaderboardRefreshStatus");
@@ -1203,6 +1206,7 @@
         resultMessage.textContent = "";
         resultScore.textContent = `${state.score} 分`;
         resultBreakdown.textContent = `小紅魚 ${state.caughtFish.red} 尾 ・ 蘭壽 ${state.caughtFish.ranchu} 尾 ・ 高分錦鯉 ${state.caughtFish.koi} 尾 ・ 觸碰河豚 ${state.caughtFish.pufferHits} 次`;
+        resultPondReward?.classList.add("d-none");
 
         const perkNames = state.selectedPerks
             .map((id) => PERK_POOL.find((p) => p.id === id)?.name || id);
@@ -1242,6 +1246,16 @@
                 hudBestScore.textContent = String(data.bestScore);
                 hudAttempts.textContent = `${data.attemptsUsed} / ${data.maxAttempts}`;
                 renderLeaderboardRows(data.leaderboard, data.maxAttempts);
+
+                if (resultPondReward && data.awardedFish) {
+                    const fish = data.awardedFish;
+                    resultFishRarityBadge.className = `badge ${fish.rarityBadgeClass || "bg-info text-dark"}`;
+                    resultFishRarityBadge.textContent = fish.rarityName || "普通";
+                    resultPondRewardText.textContent = fish.pondWasFull
+                        ? `個人魚池已滿！改發放 +${data.pondPointsEarned} 魚池積分（累計 ${data.totalPondPoints} 積分）`
+                        : `獲得新魚「${fish.nickname}」（${fish.speciesName}）｜魚池積分 +${data.pondPointsEarned}（累計 ${data.totalPondPoints}）`;
+                    resultPondReward.classList.remove("d-none");
+                }
 
                 const hasRemaining = data.attemptsUsed < data.maxAttempts;
                 btnPlayAgain.classList.toggle("d-none", !hasRemaining);

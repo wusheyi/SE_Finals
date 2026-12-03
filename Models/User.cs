@@ -28,6 +28,9 @@ public class User
     /// <summary>校園信用幣（局外強化貨幣）</summary>
     public int CampusCoins { get; set; }
 
+    /// <summary>魚池養魚積分（由撈金魚單局成績累積，可用於購買飼料與魚池裝飾）</summary>
+    public int PondPoints { get; set; }
+
     /// <summary>校園信用積分（預設 100，放鳥會扣分）</summary>
     public int CreditScore { get; set; } = 100;
 
@@ -39,4 +42,7 @@ public class User
     public ICollection<Registration> Registrations { get; set; } = [];
     public ICollection<UserUpgrade> Upgrades { get; set; } = [];
     public ICollection<GameSession> GameSessions { get; set; } = [];
+    public ICollection<PondFish> PondFishes { get; set; } = [];
+    public ICollection<UserFoodInventory> FoodInventories { get; set; } = [];
+    public ICollection<UserPondDecoration> PondDecorations { get; set; } = [];
 }

@@ -43,6 +43,9 @@
                     <a class="btn btn-outline-light btn-lg px-4" asp-controller="Shop" asp-action="Index">
                         裝備整備室
                     </a>
+                    <a class="btn btn-outline-light btn-lg px-4" asp-controller="Pond" asp-action="Index">
+                        我的魚池
+                    </a>
                 }
             </div>
         </div>
@@ -92,6 +95,7 @@
                     已登記 <strong class="text-primary nk-tabular">@Model.MyRegistrationCount</strong> 個時段
                 </span>
                 <span class="badge rounded-pill bg-warning text-dark nk-coin-pill">信用幣 @Model.CurrentUser.CampusCoins</span>
+                <span class="badge rounded-pill bg-info text-dark nk-tabular">魚池積分 @Model.CurrentUser.PondPoints</span>
                 <span class="badge rounded-pill bg-light text-dark nk-credit-pill">信用分 @Model.CurrentUser.CreditScore</span>
                 @if (isSuspended)
                 {
