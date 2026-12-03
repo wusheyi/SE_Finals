@@ -47,6 +47,47 @@ public class AccountController(IAuthService authService, IAntiforgery antiforger
         return RedirectToAction("Index", "Venues");
     }
 
+    [HttpGet]
+    public IActionResult Register(string? returnUrl = null)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectToAction("Index", "Venues");
+        }
+
+        return View(new RegisterViewModel { ReturnUrl = returnUrl });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Register(RegisterViewModel model)
+    {
+        if (User.Identity?.IsAuthenticated == true)
+        {
+            return RedirectToAction("Index", "Venues");
+        }
+
+        if (ModelState.IsValid)
+        {
+            var (success, message, user) = await authService.RegisterAsync(model);
+            if (success && user is not null)
+            {
+                await SignInUserAsync(user);
+                TempData["SuccessMessage"] = message;
+                return Url.IsLocalUrl(model.ReturnUrl)
+                    ? LocalRedirect(model.ReturnUrl!)
+                    : RedirectToAction("Index", "Venues");
+            }
+
+            ModelState.AddModelError(string.Empty, message);
+        }
+
+        model.Password = model.ConfirmPassword = string.Empty;
+        ModelState.SetModelValue(nameof(RegisterViewModel.Password), rawValue: null, attemptedValue: null);
+        ModelState.SetModelValue(nameof(RegisterViewModel.ConfirmPassword), rawValue: null, attemptedValue: null);
+        return View(model);
+    }
+
     /// <summary>已登入的測試使用者可在開發環境切換其他測試參賽帳號。</summary>
     [HttpPost]
     public async Task<IActionResult> QuickSwitch(string studentId, string? returnUrl = null)

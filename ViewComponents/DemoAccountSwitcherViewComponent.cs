@@ -21,14 +21,19 @@ public class DemoAccountSwitcherViewComponent(IAuthService authService) : ViewCo
         var demoUsers = authService.DemoQuickSwitchEnabled && currentUser is not null && DemoAccounts.CanQuickSwitch(currentUser)
             ? (await authService.GetDemoUsersAsync()).Where(DemoAccounts.CanQuickSwitch).ToList()
             : [];
-        var returnUrl = $"{HttpContext.Request.Path}{HttpContext.Request.QueryString}";
-        if (!HttpMethods.IsGet(HttpContext.Request.Method)) returnUrl = "/";
+        var returnUrl = ViewContext.ViewData.Model switch
+        {
+            LoginViewModel login => login.ReturnUrl ?? Url.Action("Index", "Venues"),
+            RegisterViewModel register => register.ReturnUrl ?? Url.Action("Index", "Venues"),
+            _ when HttpMethods.IsGet(HttpContext.Request.Method) => $"{HttpContext.Request.Path}{HttpContext.Request.QueryString}",
+            _ => null
+        };
 
         return View(new DemoAccountSwitcherViewModel
         {
             CurrentUser = currentUser,
             DemoUsers = demoUsers,
-            ReturnUrl = string.IsNullOrEmpty(returnUrl) ? "/" : returnUrl
+            ReturnUrl = Url.IsLocalUrl(returnUrl) ? returnUrl! : "/"
         });
     }
 }

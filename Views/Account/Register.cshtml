@@ -1,0 +1,98 @@
+@model WebApp.Models.ViewModels.RegisterViewModel
+@{
+    ViewData["Title"] = "帳號註冊";
+}
+
+<div class="nk-page-header">
+    <div>
+        <span class="nk-page-kicker">NKUST Account</span>
+        <h1 class="h3 fw-bold mb-1">註冊場地租借帳號</h1>
+        <p class="text-muted mb-0">建立學生或社團帳號，登記場地與參加競賽。</p>
+    </div>
+    <a class="btn btn-sm btn-outline-secondary" asp-controller="Venues" asp-action="Index">返回場地列表</a>
+</div>
+
+<div class="row justify-content-center g-4">
+    <div class="col-lg-6">
+        <section class="card border-0 shadow-sm" aria-labelledby="registrationFormHeading">
+            <div class="card-header bg-white py-3">
+                <h2 id="registrationFormHeading" class="h5 fw-bold mb-0">帳號資料</h2>
+            </div>
+            <div class="card-body p-4">
+                <form asp-action="Register" method="post" novalidate>
+                    <input type="hidden" asp-for="ReturnUrl" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small" role="alert"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="StudentId" class="form-label fw-semibold"></label>
+                        <input asp-for="StudentId" class="form-control" autocomplete="username" spellcheck="false"
+                               placeholder="例如 C112156099" aria-describedby="registerIdHint registerIdError" />
+                        <div id="registerIdHint" class="form-text">可使用英文字母、數字、底線或連字號，共 4 至 20 碼。</div>
+                        <span asp-validation-for="StudentId" id="registerIdError" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="DisplayName" class="form-label fw-semibold"></label>
+                        <input asp-for="DisplayName" class="form-control" aria-describedby="registerNameError" />
+                        <span asp-validation-for="DisplayName" id="registerNameError" class="text-danger small"></span>
+                    </div>
+
+                    <fieldset class="mb-3" aria-describedby="registerRoleError">
+                        <legend class="form-label fw-semibold float-none w-auto mb-2">身分</legend>
+                        <div class="form-check form-check-inline">
+                            <input asp-for="Role" class="form-check-input" type="radio" id="registerStudent" value="Student" />
+                            <label class="form-check-label" for="registerStudent">學生</label>
+                        </div>
+                        <div class="form-check form-check-inline">
+                            <input asp-for="Role" class="form-check-input" type="radio" id="registerClub" value="Club" />
+                            <label class="form-check-label" for="registerClub">社團</label>
+                        </div>
+                        <span asp-validation-for="Role" id="registerRoleError" class="text-danger small d-block"></span>
+                    </fieldset>
+
+                    <div class="mb-3">
+                        <label asp-for="Password" class="form-label fw-semibold"></label>
+                        <input asp-for="Password" class="form-control" autocomplete="new-password"
+                               aria-describedby="registerPasswordHint registerPasswordError" />
+                        <div id="registerPasswordHint" class="form-text">請輸入 6 至 100 碼密碼。</div>
+                        <span asp-validation-for="Password" id="registerPasswordError" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="ConfirmPassword" class="form-label fw-semibold"></label>
+                        <input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password"
+                               aria-describedby="registerConfirmError" />
+                        <span asp-validation-for="ConfirmPassword" id="registerConfirmError" class="text-danger small"></span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">建立帳號</button>
+                </form>
+                <p class="small text-muted mt-3 mb-0">
+                    已有帳號？<a class="fw-semibold" asp-action="Login" asp-route-returnUrl="@Model.ReturnUrl">返回登入</a>
+                </p>
+            </div>
+        </section>
+    </div>
+
+    <div class="col-lg-4">
+        <aside class="card border-0 shadow-sm" aria-labelledby="registrationNotesHeading">
+            <div class="card-header bg-white py-3">
+                <h2 id="registrationNotesHeading" class="h6 fw-bold mb-0">帳號開通後</h2>
+            </div>
+            <div class="card-body p-4">
+                <dl class="mb-0">
+                    <dt>校園信用幣</dt>
+                    <dd class="small text-muted">從 <strong class="nk-tabular">0</strong> 幣開始，可透過準時報到歸還或參賽落選補償取得。</dd>
+                    <dt>信用積分</dt>
+                    <dd class="small text-muted">新帳號從 <strong class="nk-tabular">100</strong> 分開始。</dd>
+                    <dt>管理員帳號</dt>
+                    <dd class="small text-muted mb-0">由系統管理人員建立。</dd>
+                </dl>
+            </div>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
