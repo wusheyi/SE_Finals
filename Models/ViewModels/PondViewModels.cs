@@ -75,3 +75,22 @@ public class PondDashboardViewModel
     public IReadOnlyList<DecorationCatalogItemViewModel> Decorations { get; set; } = [];
     public string? AnimationEvent { get; set; }
 }
+
+public class DropFeedRequest
+{
+    public int FishId { get; set; }
+    public FishFoodType FoodType { get; set; }
+}
+
+public class DropFeedResponse
+{
+    public bool Success { get; set; }
+    public string Message { get; set; } = string.Empty;
+    public FishFoodType FoodType { get; set; }
+    public int RemainingFoodQuantity { get; set; }
+    public int TotalFoodCount { get; set; }
+    public int LevelsGained { get; set; }
+    public int HungerRestore { get; set; }
+    public int ExpGain { get; set; }
+    public PondFishViewModel? Fish { get; set; }
+}

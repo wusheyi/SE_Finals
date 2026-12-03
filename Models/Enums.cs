@@ -68,20 +68,38 @@ public enum UpgradeType
     LuckyCat = 2
 }
 
-/// <summary>個人魚池觀賞魚品種（依單局撈魚積分頒發）</summary>
+/// <summary>個人魚池觀賞生物品種（依單局撈魚積分頒發；既有整數值 0–3 保持相容）</summary>
 public enum FishSpecies
 {
     /// <summary>祭典小紅魚（普通）</summary>
     FestivalRed = 0,
 
-    /// <summary>圓滾蘭壽（稀有）</summary>
+    /// <summary>圓滾蘭壽（普通）</summary>
     ChubbyRanchu = 1,
 
     /// <summary>昭和三色錦鯉（史詩）</summary>
     ShowaKoi = 2,
 
     /// <summary>黃金御守錦鯉（傳說）</summary>
-    GoldenOmamoriKoi = 3
+    GoldenOmamoriKoi = 3,
+
+    /// <summary>尼莫小丑魚（稀有）</summary>
+    Clownfish = 4,
+
+    /// <summary>藍紋神仙魚（稀有）</summary>
+    BlueAngelfish = 5,
+
+    /// <summary>霓虹紅蓮燈（稀有）</summary>
+    NeonTetra = 6,
+
+    /// <summary>琉璃水母（史詩）</summary>
+    CrystalJellyfish = 7,
+
+    /// <summary>紅白半月鬥魚（史詩）</summary>
+    BettaSplendens = 8,
+
+    /// <summary>星河魔鬼魚（神話）</summary>
+    StarlightManta = 9
 }
 
 /// <summary>觀賞魚稀有度</summary>
@@ -90,7 +108,8 @@ public enum FishRarity
     Common = 0,
     Rare = 1,
     Epic = 2,
-    Legendary = 3
+    Legendary = 3,
+    Mythic = 4
 }
 
 /// <summary>魚飼料種類</summary>
@@ -200,6 +219,7 @@ public static class EnumDisplayHelper
         FishRarity.Rare => "稀有",
         FishRarity.Epic => "史詩",
         FishRarity.Legendary => "傳說",
+        FishRarity.Mythic => "神話",
         _ => rarity.ToString()
     };
 
@@ -209,6 +229,7 @@ public static class EnumDisplayHelper
         FishRarity.Rare => "bg-info text-dark",
         FishRarity.Epic => "bg-primary",
         FishRarity.Legendary => "bg-warning text-dark",
+        FishRarity.Mythic => "bg-danger",
         _ => "bg-secondary"
     };
 }

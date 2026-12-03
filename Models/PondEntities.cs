@@ -37,6 +37,9 @@ public class PondFish
     public DateTime CaughtAt { get; set; } = DateTime.UtcNow;
 
     public DateTime LastFedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>上次飽食度結算時間（區分在線掛網每分鐘 -1 與離線每小時 -5，防重算與防多分頁重複扣）</summary>
+    public DateTime HungerUpdatedAt { get; set; } = DateTime.UtcNow;
 }
 
 /// <summary>學生持有的魚飼料庫存</summary>

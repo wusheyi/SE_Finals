@@ -12,6 +12,15 @@ public static class PondRules
     public const int MinHunger = 20;
     public const int MaxHunger = 100;
 
+    /// <summary>在線掛在魚缸頁時，每 1 分鐘消耗 1 點飽食度</summary>
+    public const int OnlineHeartbeatIntervalSeconds = 60;
+    public const int OnlineMinElapsedSeconds = 55;
+    public const int OnlineContinuousWindowSeconds = 120;
+    public const int OnlineHungerDecayPerMinute = 1;
+
+    /// <summary>未掛在魚缸頁（離線）時，每 1 小時消耗 5 點飽食度</summary>
+    public const int OfflineHungerDecayPerHour = 5;
+
     public sealed record FishSpeciesMeta(
         FishSpecies Species,
         string Key,
@@ -56,28 +65,82 @@ public static class PondRules
                 "chubby_ranchu",
                 "圓滾蘭壽",
                 "橘丸",
-                FishRarity.Rare,
-                250,
-                50,
+                FishRarity.Common,
+                400,
+                40,
                 "體態圓潤飽滿的橘白蘭壽，游姿優雅療癒。"),
+            [FishSpecies.Clownfish] = new(
+                FishSpecies.Clownfish,
+                "clownfish",
+                "尼莫小丑魚",
+                "尼莫",
+                FishRarity.Rare,
+                900,
+                65,
+                "身披亮橘色與三道黑白鑲邊條紋的熱帶珊瑚礁明星。"),
+            [FishSpecies.BlueAngelfish] = new(
+                FishSpecies.BlueAngelfish,
+                "blue_angelfish",
+                "藍紋神仙魚",
+                "琉璃羽",
+                FishRarity.Rare,
+                1500,
+                90,
+                "擁有優雅菱形身軀與飄逸長鰭的銀藍觀賞神仙魚。"),
+            [FishSpecies.NeonTetra] = new(
+                FishSpecies.NeonTetra,
+                "neon_tetra",
+                "霓虹紅蓮燈",
+                "電光",
+                FishRarity.Rare,
+                2200,
+                115,
+                "魚身綻放電光青藍與火紅光帶，在水底宛如流動霓虹。"),
             [FishSpecies.ShowaKoi] = new(
                 FishSpecies.ShowaKoi,
                 "showa_koi",
                 "昭和三色錦鯉",
                 "墨錦",
                 FishRarity.Epic,
-                550,
-                90,
+                2900,
+                145,
                 "紅白墨三色斑紋鮮明的名貴錦鯉，高分競賽的象徵。"),
+            [FishSpecies.CrystalJellyfish] = new(
+                FishSpecies.CrystalJellyfish,
+                "crystal_jellyfish",
+                "琉璃水母",
+                "雪月",
+                FishRarity.Epic,
+                3600,
+                180,
+                "半透明冰藍傘帽隨波脈動，飄逸長觸手散發夢幻微光。"),
+            [FishSpecies.BettaSplendens] = new(
+                FishSpecies.BettaSplendens,
+                "betta_splendens",
+                "紅白半月鬥魚",
+                "緋扇",
+                FishRarity.Epic,
+                4300,
+                220,
+                "展開如祭典和扇般的絢麗大紗尾，氣場十足的水族主角。"),
             [FishSpecies.GoldenOmamoriKoi] = new(
                 FishSpecies.GoldenOmamoriKoi,
                 "golden_omamori_koi",
                 "黃金御守錦鯉",
                 "金運",
                 FishRarity.Legendary,
-                950,
-                150,
-                "全身閃耀祭典燈籠金光的傳說錦鯉，唯有一網打盡高手方能入手。")
+                5000,
+                280,
+                "全身閃耀祭典燈籠金光的傳說錦鯉，5000 分大關的榮耀象徵。"),
+            [FishSpecies.StarlightManta] = new(
+                FishSpecies.StarlightManta,
+                "starlight_manta",
+                "星河魔鬼魚",
+                "蒼翼",
+                FishRarity.Mythic,
+                6200,
+                380,
+                "背負星點的深藍鬼蝠魟，展翼滑翔於池中的神話級霸主。")
         };
 
     private static readonly IReadOnlyDictionary<FishFoodType, FoodMeta> FoodCatalog =
@@ -148,7 +211,7 @@ public static class PondRules
                 Cost: 700)
         };
 
-    /// <summary>依據單局驗證通過的分數決定獲得的魚種（0 分不頒發）</summary>
+    /// <summary>依據單局驗證通過的分數決定獲得的水族品種（0 分不頒發，支援 1～6200+ 階梯圖鑑）</summary>
     public static FishSpecies? ResolveSpeciesByScore(int verifiedScore)
     {
         if (verifiedScore <= 0)
@@ -156,22 +219,11 @@ public static class PondRules
             return null;
         }
 
-        if (verifiedScore >= 950)
-        {
-            return FishSpecies.GoldenOmamoriKoi;
-        }
-
-        if (verifiedScore >= 550)
-        {
-            return FishSpecies.ShowaKoi;
-        }
-
-        if (verifiedScore >= 250)
-        {
-            return FishSpecies.ChubbyRanchu;
-        }
-
-        return FishSpecies.FestivalRed;
+        return SpeciesCatalog.Values
+            .Where(s => verifiedScore >= s.MinScoreThreshold)
+            .OrderByDescending(s => s.MinScoreThreshold)
+            .Select(s => (FishSpecies?)s.Species)
+            .FirstOrDefault();
     }
 
     public static FishSpeciesMeta GetSpeciesMeta(FishSpecies species) => SpeciesCatalog[species];
@@ -200,12 +252,41 @@ public static class PondRules
         return 40 + (Math.Clamp(level, 1, MaxFishLevel - 1) - 1) * 30;
     }
 
-    /// <summary>依上次餵食時間計算目前即時飽食度（每 6 小時自然下降 5 點，最低 20）</summary>
-    public static int CalculateEffectiveHunger(int storedHunger, DateTime lastFedAtUtc, DateTime nowUtc)
+    /// <summary>依離線時間計算目前即時飽食度（未掛在魚缸頁時：每 1 小時自然下降 5 點，最低 20）</summary>
+    public static int CalculateEffectiveHunger(int storedHunger, DateTime hungerUpdatedAtUtc, DateTime nowUtc)
     {
-        var elapsedHours = Math.Max(0, (nowUtc - lastFedAtUtc).TotalHours);
-        var decay = (int)Math.Floor(elapsedHours / 6.0) * 5;
+        var elapsedHours = Math.Max(0, (nowUtc - hungerUpdatedAtUtc).TotalHours);
+        var decay = (int)Math.Floor(elapsedHours) * OfflineHungerDecayPerHour;
         return Math.Clamp(storedHunger - decay, MinHunger, MaxHunger);
+    }
+
+    /// <summary>
+    /// 計算在線掛網心跳結算後的飽食度：
+    /// 1. 距上次結算未滿 55 秒：忽略（防多分頁或重複送出）
+    /// 2. 55 秒～120 秒：連續在線掛網，扣 1 點
+    /// 3. 超過 120 秒：先依離線速率（每 1 小時扣 5 點）結算空窗期，再扣本次掛網 1 分鐘的 1 點
+    /// </summary>
+    public static (bool ShouldUpdate, int NewHunger) ApplyOnlineHeartbeat(
+        int storedHunger,
+        DateTime hungerUpdatedAtUtc,
+        DateTime nowUtc)
+    {
+        var elapsedSeconds = (nowUtc - hungerUpdatedAtUtc).TotalSeconds;
+        if (elapsedSeconds < OnlineMinElapsedSeconds)
+        {
+            return (false, Math.Clamp(storedHunger, MinHunger, MaxHunger));
+        }
+
+        if (elapsedSeconds < OnlineContinuousWindowSeconds)
+        {
+            return (true, Math.Clamp(storedHunger - OnlineHungerDecayPerMinute, MinHunger, MaxHunger));
+        }
+
+        // 先結算離線空窗（扣除剛掛網的這 1 分鐘後取整數小時），再扣這 1 分鐘在線消耗
+        var offlineHours = Math.Max(0, (elapsedSeconds - OnlineHeartbeatIntervalSeconds) / 3600.0);
+        var offlineDecay = (int)Math.Floor(offlineHours) * OfflineHungerDecayPerHour;
+        var updated = Math.Clamp(storedHunger - offlineDecay - OnlineHungerDecayPerMinute, MinHunger, MaxHunger);
+        return (true, updated);
     }
 
     /// <summary>套用餵食經驗並計算升級後的等級與剩餘經驗</summary>

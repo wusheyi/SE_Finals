@@ -7,16 +7,22 @@ namespace WebApp.Services;
 
 public record PondActionResult(bool Success, string Message, string? AnimationEvent = null);
 
+public record PondFishHungerDto(int Id, int Hunger);
+
+public record PondHeartbeatResult(bool Updated, DateTime ServerUtc, IReadOnlyList<PondFishHungerDto> Fishes);
+
 public interface IPondService
 {
     Task<PondDashboardViewModel?> GetPondDashboardAsync(int userId, string? animationEvent = null);
     Task<PondFishViewModel?> GetFishDetailAsync(int userId, int fishId);
+    Task<PondHeartbeatResult> ProcessOnlineHeartbeatAsync(int userId);
     Task<(int PointsEarned, int TotalPoints, AwardedFishDto? AwardedFish)> AwardRoundResultAsync(
         int userId,
         Guid gameSessionId,
         int verifiedScore);
     Task<PondActionResult> BuyFoodAsync(int userId, FishFoodType foodType);
     Task<PondActionResult> FeedFishAsync(int userId, int fishId, FishFoodType foodType);
+    Task<DropFeedResponse> DropFeedFishAsync(int userId, int fishId, FishFoodType foodType);
     Task<PondActionResult> FeedAllFishAsync(int userId, FishFoodType foodType);
     Task<PondActionResult> RenameFishAsync(int userId, int fishId, string nickname);
     Task<PondActionResult> ReleaseFishAsync(int userId, int fishId);
@@ -42,13 +48,13 @@ public class PondService(ApplicationDbContext context) : IPondService
         var rawFishes = await context.PondFishes
             .AsNoTracking()
             .Where(f => f.UserId == userId)
-            .OrderByDescending(f => f.Species)
-            .ThenByDescending(f => f.Level)
-            .ThenByDescending(f => f.CaughtAt)
             .ToListAsync();
 
         var fishes = rawFishes
             .Select(f => MapFishViewModel(f, nowUtc))
+            .OrderByDescending(f => PondRules.GetSpeciesMeta(f.Species).MinScoreThreshold)
+            .ThenByDescending(f => f.Level)
+            .ThenByDescending(f => f.CaughtAt)
             .ToList();
 
         var foodMap = await context.UserFoodInventories
@@ -118,6 +124,44 @@ public class PondService(ApplicationDbContext context) : IPondService
         return fish is null ? null : MapFishViewModel(fish, DateTime.UtcNow);
     }
 
+    public async Task<PondHeartbeatResult> ProcessOnlineHeartbeatAsync(int userId)
+    {
+        var fishes = await context.PondFishes
+            .Where(f => f.UserId == userId)
+            .OrderByDescending(f => f.Species)
+            .ThenByDescending(f => f.Level)
+            .ThenByDescending(f => f.CaughtAt)
+            .ToListAsync();
+
+        var nowUtc = DateTime.UtcNow;
+        var anyUpdated = false;
+        var snapshots = new List<PondFishHungerDto>(fishes.Count);
+
+        foreach (var fish in fishes)
+        {
+            var (shouldUpdate, newHunger) = PondRules.ApplyOnlineHeartbeat(fish.Hunger, fish.HungerUpdatedAt, nowUtc);
+            if (shouldUpdate)
+            {
+                fish.Hunger = newHunger;
+                fish.HungerUpdatedAt = nowUtc;
+                anyUpdated = true;
+                snapshots.Add(new PondFishHungerDto(fish.Id, fish.Hunger));
+            }
+            else
+            {
+                var effective = PondRules.CalculateEffectiveHunger(fish.Hunger, fish.HungerUpdatedAt, nowUtc);
+                snapshots.Add(new PondFishHungerDto(fish.Id, effective));
+            }
+        }
+
+        if (anyUpdated)
+        {
+            await context.SaveChangesAsync();
+        }
+
+        return new PondHeartbeatResult(anyUpdated, nowUtc, snapshots);
+    }
+
     public async Task<(int PointsEarned, int TotalPoints, AwardedFishDto? AwardedFish)> AwardRoundResultAsync(
         int userId,
         Guid gameSessionId,
@@ -179,7 +223,8 @@ public class PondService(ApplicationDbContext context) : IPondService
             Hunger = 85,
             SourceScore = verifiedScore,
             CaughtAt = nowUtc,
-            LastFedAt = nowUtc
+            LastFedAt = nowUtc,
+            HungerUpdatedAt = nowUtc
         };
 
         user.PondPoints += pointsEarned;
@@ -253,9 +298,18 @@ public class PondService(ApplicationDbContext context) : IPondService
 
     public async Task<PondActionResult> FeedFishAsync(int userId, int fishId, FishFoodType foodType)
     {
+        var result = await DropFeedFishAsync(userId, fishId, foodType);
+        return new PondActionResult(
+            result.Success,
+            result.Message,
+            AnimationEvent: result.Success && result.Fish is not null ? $"feed:{result.Fish.Id}" : null);
+    }
+
+    public async Task<DropFeedResponse> DropFeedFishAsync(int userId, int fishId, FishFoodType foodType)
+    {
         if (!Enum.IsDefined(foodType))
         {
-            return new PondActionResult(false, "找不到指定的飼料品項。");
+            return new DropFeedResponse { Success = false, Message = "找不到指定的飼料品項。" };
         }
 
         var fish = await context.PondFishes
@@ -263,7 +317,7 @@ public class PondService(ApplicationDbContext context) : IPondService
 
         if (fish is null)
         {
-            return new PondActionResult(false, "找不到您魚池中的這隻魚。");
+            return new DropFeedResponse { Success = false, Message = "找不到您魚池中的這隻魚。" };
         }
 
         var inventory = await context.UserFoodInventories
@@ -272,13 +326,25 @@ public class PondService(ApplicationDbContext context) : IPondService
         var meta = PondRules.GetFoodMeta(foodType);
         if (inventory is null || inventory.Quantity <= 0)
         {
-            return new PondActionResult(false, $"「{meta.Name}」庫存不足，請先使用魚池積分購買飼料。");
+            var totalOwned = await context.UserFoodInventories
+                .Where(i => i.UserId == userId)
+                .SumAsync(i => i.Quantity);
+
+            return new DropFeedResponse
+            {
+                Success = false,
+                Message = $"「{meta.Name}」庫存不足，請先使用魚池積分購買飼料。",
+                FoodType = foodType,
+                RemainingFoodQuantity = 0,
+                TotalFoodCount = totalOwned
+            };
         }
 
         var nowUtc = DateTime.UtcNow;
-        var currentHunger = PondRules.CalculateEffectiveHunger(fish.Hunger, fish.LastFedAt, nowUtc);
+        var currentHunger = PondRules.CalculateEffectiveHunger(fish.Hunger, fish.HungerUpdatedAt, nowUtc);
         fish.Hunger = Math.Min(PondRules.MaxHunger, currentHunger + meta.HungerRestore);
         fish.LastFedAt = nowUtc;
+        fish.HungerUpdatedAt = nowUtc;
 
         var (newLevel, newExp, levelsGained) = PondRules.ApplyExperience(fish.Level, fish.Experience, meta.ExpGain);
         fish.Level = newLevel;
@@ -289,16 +355,28 @@ public class PondService(ApplicationDbContext context) : IPondService
 
         await context.SaveChangesAsync();
 
+        var totalFoodCount = await context.UserFoodInventories
+            .Where(i => i.UserId == userId)
+            .SumAsync(i => i.Quantity);
+
         var levelMsg = levelsGained > 0
             ? $" 恭喜升等至 Lv.{fish.Level}！"
             : fish.Level >= PondRules.MaxFishLevel
                 ? "（已達最高 Lv.10）"
                 : $"（經驗 +{meta.ExpGain}）";
 
-        return new PondActionResult(
-            true,
-            $"已餵食「{fish.Nickname}」1 份{meta.Name}，飽食度提升至 {fish.Hunger}%！{levelMsg}",
-            AnimationEvent: $"feed:{fish.Id}");
+        return new DropFeedResponse
+        {
+            Success = true,
+            Message = $"「{fish.Nickname}」吃下了 1 顆{meta.Name}，飽食度提升至 {fish.Hunger}%！{levelMsg}",
+            FoodType = foodType,
+            RemainingFoodQuantity = inventory.Quantity,
+            TotalFoodCount = totalFoodCount,
+            LevelsGained = levelsGained,
+            HungerRestore = meta.HungerRestore,
+            ExpGain = meta.ExpGain,
+            Fish = MapFishViewModel(fish, nowUtc)
+        };
     }
 
     public async Task<PondActionResult> FeedAllFishAsync(int userId, FishFoodType foodType)
@@ -331,7 +409,7 @@ public class PondService(ApplicationDbContext context) : IPondService
 
         // 優先餵食最餓的魚，確保有限飼料發揮最大效益
         var targets = fishes
-            .OrderBy(f => PondRules.CalculateEffectiveHunger(f.Hunger, f.LastFedAt, nowUtc))
+            .OrderBy(f => PondRules.CalculateEffectiveHunger(f.Hunger, f.HungerUpdatedAt, nowUtc))
             .ThenBy(f => f.Level)
             .Take(feedCount)
             .ToList();
@@ -339,9 +417,10 @@ public class PondService(ApplicationDbContext context) : IPondService
         var totalLevelUps = 0;
         foreach (var fish in targets)
         {
-            var currentHunger = PondRules.CalculateEffectiveHunger(fish.Hunger, fish.LastFedAt, nowUtc);
+            var currentHunger = PondRules.CalculateEffectiveHunger(fish.Hunger, fish.HungerUpdatedAt, nowUtc);
             fish.Hunger = Math.Min(PondRules.MaxHunger, currentHunger + meta.HungerRestore);
             fish.LastFedAt = nowUtc;
+            fish.HungerUpdatedAt = nowUtc;
 
             var (newLevel, newExp, levelsGained) = PondRules.ApplyExperience(fish.Level, fish.Experience, meta.ExpGain);
             fish.Level = newLevel;
@@ -495,7 +574,7 @@ public class PondService(ApplicationDbContext context) : IPondService
     private static PondFishViewModel MapFishViewModel(PondFish fish, DateTime nowUtc)
     {
         var meta = PondRules.GetSpeciesMeta(fish.Species);
-        var effectiveHunger = PondRules.CalculateEffectiveHunger(fish.Hunger, fish.LastFedAt, nowUtc);
+        var effectiveHunger = PondRules.CalculateEffectiveHunger(fish.Hunger, fish.HungerUpdatedAt, nowUtc);
         var expToNext = PondRules.GetExpToNextLevel(fish.Level);
 
         return new PondFishViewModel

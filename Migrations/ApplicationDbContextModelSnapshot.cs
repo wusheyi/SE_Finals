@@ -95,6 +95,9 @@ namespace WebApp.Migrations
                     b.Property<int>("Hunger")
                         .HasColumnType("int");
 
+                    b.Property<DateTime>("HungerUpdatedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime>("LastFedAt")
                         .HasColumnType("datetime2");
 

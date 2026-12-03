@@ -694,6 +694,10 @@ footer.bg-white {
     aspect-ratio: 900 / 400;
 }
 
+#personalPondCanvas.pond-feed-cursor {
+    cursor: crosshair;
+}
+
 .pond-empty-overlay {
     position: absolute;
     inset: 0;

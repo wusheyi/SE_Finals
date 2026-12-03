@@ -490,7 +490,8 @@ public static class DbInitializer
                     Hunger = 75,
                     SourceScore = 180,
                     CaughtAt = nowUtc.AddDays(-2),
-                    LastFedAt = nowUtc.AddHours(-8)
+                    LastFedAt = nowUtc.AddHours(-2),
+                    HungerUpdatedAt = nowUtc.AddHours(-2)
                 },
                 new PondFish
                 {
@@ -502,7 +503,8 @@ public static class DbInitializer
                     Hunger = 65,
                     SourceScore = 360,
                     CaughtAt = nowUtc.AddDays(-1),
-                    LastFedAt = nowUtc.AddHours(-12)
+                    LastFedAt = nowUtc.AddHours(-3),
+                    HungerUpdatedAt = nowUtc.AddHours(-3)
                 });
 
             context.UserFoodInventories.Add(new UserFoodInventory

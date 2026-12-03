@@ -48,6 +48,41 @@ public class PondController(IPondService pondService) : Controller
         return detail is null ? NotFound() : Ok(detail);
     }
 
+    /// <summary>前端掛在個人魚池頁面時每 1 分鐘上報心跳，扣除在線飽食度（每分鐘 -1，防多分頁重複扣）</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Heartbeat()
+    {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized();
+        }
+
+        var result = await pondService.ProcessOnlineHeartbeatAsync(userId.Value);
+        return Ok(result);
+    }
+
+    /// <summary>使用者點擊魚池水面指定座標投放單顆飼料，當魚游到吃下時由後端扣除庫存並更新飽食度與等級</summary>
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> DropFeed([FromBody] Models.ViewModels.DropFeedRequest request)
+    {
+        var userId = GetCurrentUserId();
+        if (!userId.HasValue)
+        {
+            return Unauthorized(new Models.ViewModels.DropFeedResponse { Success = false, Message = "請先登入。" });
+        }
+
+        var result = await pondService.DropFeedFishAsync(userId.Value, request.FishId, request.FoodType);
+        if (!result.Success)
+        {
+            return BadRequest(result);
+        }
+
+        return Ok(result);
+    }
+
     /// <summary>以魚池積分購買飼料</summary>
     [HttpPost]
     [ValidateAntiForgeryToken]
